@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>First Agent (C#) — Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f7f4ef;
+      --ink: #1a1a1a;
+      --muted: #5c5c5c;
+      --card: #ffffff;
+      --accent: #0f6cbd;
+      --border: #e2ddd4;
+      --code-bg: #1e1e1e;
+      --code-fg: #d4d4d4;
+      --warn-bg: #fff4e5;
+      --warn-border: #f0c36d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header, main, footer {
+      max-width: 760px;
+      margin: 0 auto;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+    header { padding-top: 2.5rem; padding-bottom: 0.5rem; }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.65rem; letter-spacing: -0.02em; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding-bottom: 2.5rem; }
+    h2 {
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 1.75rem 0 0.6rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+    }
+    pre {
+      margin: 0.5rem 0 0;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em;
+    }
+    ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+    li { margin: 0.25rem 0; }
+    .warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.92rem;
+      margin-top: 0.75rem;
+    }
+    a { color: var(--accent); }
+    footer { padding-bottom: 2rem; color: var(--muted); font-size: 0.85rem; }
+    @media print {
+      body { background: white; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>First Agent (C#) — Cheat Sheet</h1>
+    <p>Compressed essence of Microsoft Learn Step 1. For quick lookup while coding.</p>
+  </header>
+  <main>
+    <h2>Packages</h2>
+    <div class="card">
+      <pre>dotnet add package Azure.AI.Projects --prerelease
+dotnet add package Azure.Identity
+dotnet add package Microsoft.Agents.AI.Foundry --prerelease</pre>
+    </div>
+
+    <h2>Environment</h2>
+    <div class="card">
+      <ul>
+        <li><code>AZURE_OPENAI_ENDPOINT</code> — project/service endpoint URI (required in tutorial sample)</li>
+        <li><code>AZURE_OPENAI_DEPLOYMENT_NAME</code> — model deployment name (defaults to <code>gpt-4o-mini</code> if unset)</li>
+      </ul>
+    </div>
+
+    <h2>Create + run (non-streaming)</h2>
+    <div class="card">
+      <pre>using Azure.AI.Projects;
+using Azure.Identity;
+using Microsoft.Agents.AI;
+
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT")
+    ?? throw new InvalidOperationException("Set AZURE_OPENAI_ENDPOINT");
+var deploymentName = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_NAME")
+    ?? "gpt-4o-mini";
+
+AIAgent agent = new AIProjectClient(new Uri(endpoint), new DefaultAzureCredential())
+    .AsAIAgent(
+        model: deploymentName,
+        instructions: "You are a friendly assistant. Keep your answers brief.",
+        name: "HelloAgent");
+
+Console.WriteLine(await agent.RunAsync("What is the largest city in France?"));</pre>
+    </div>
+
+    <h2>Stream instead</h2>
+    <div class="card">
+      <pre>await foreach (var update in agent.RunStreamingAsync("Tell me a one-sentence fun fact."))
+{
+    Console.Write(update);
+}</pre>
+    </div>
+
+    <h2>Mental model</h2>
+    <div class="card">
+      <ul>
+        <li><strong>Client</strong> — talks to Foundry/Azure project (<code>AIProjectClient</code>)</li>
+        <li><strong>Agent</strong> — LLM + instructions (+ later: tools, session)</li>
+        <li><strong>Run</strong> — one user message → model response</li>
+      </ul>
+      <div class="warn">
+        <strong>Dev vs prod:</strong> <code>DefaultAzureCredential</code> is fine for local exploration.
+        Production should prefer a specific credential (e.g. managed identity) — see Microsoft Learn warning on Step 1.
+      </div>
+    </div>
+
+    <h2>Sources</h2>
+    <div class="card">
+      <ul>
+        <li><a href="https://learn.microsoft.com/en-us/agent-framework/get-started/your-first-agent?pivots=programming-language-csharp">Step 1: Your First Agent</a></li>
+        <li><a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/01-get-started/01_hello_agent">Official sample: 01_hello_agent</a></li>
+        <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/">Framework overview</a></li>
+      </ul>
+    </div>
+  </main>
+  <footer>Keep this next to your console app while building. Lessons go deeper; this stays short.</footer>
+</body>
+</html>

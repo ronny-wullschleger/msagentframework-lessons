@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="0001-first-agent/0001-first-agent.csproj" />
+  <Project Path="0002-add-tools/0002-add-tools.csproj" />
+  <Project Path="0003-tool-approval/0003-tool-approval.csproj" />
+  <Project Path="0004-multi-turn/0004-multi-turn.csproj" />
+  <Project Path="0005-memory/0005-memory.csproj" />
+  <Project Path="0006-workflows/0006-workflows.csproj" />
+  <Project Path="0007-concurrent/0007-concurrent.csproj" />
+  <Project Path="0008-handoffs/0008-handoffs.csproj" />
+  <Project Path="0009-middleware/0009-middleware.csproj" />
+  <Project Path="0010-harness/0010-harness.csproj" />
+  <Project Path="0011-observability/0011-observability.csproj" />
+  <Project Path="0012-hosting/0012-hosting.csproj" />
+</Solution>

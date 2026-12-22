@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0001 — Create &amp; run your first agent (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --card: #fffcf7;
+      --accent: #0f6cbd;
+      --accent-dark: #0a4d8c;
+      --good: #0d7a4f;
+      --good-bg: #e6f6ee;
+      --bad: #b42318;
+      --bad-bg: #fef3f2;
+      --border: #e7e0d5;
+      --code-bg: #1e1e1e;
+      --code-fg: #e5e5e5;
+      --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .chip {
+      display: inline-block;
+      background: var(--chip);
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin: 0 0 0.5rem;
+    }
+    .lede {
+      font-size: 1.05rem;
+      color: var(--muted);
+      margin: 0 0 1.5rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.35rem;
+      margin: 1rem 0;
+      box-shadow: var(--shadow);
+    }
+    section h2 {
+      margin: 0 0 0.65rem;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    section h3 {
+      margin: 1rem 0 0.4rem;
+      font-size: 1rem;
+    }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em;
+      background: #f0ebe3;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: #f0f7fc;
+      padding: 0.75rem 1rem;
+      border-radius: 0 10px 10px 0;
+      margin: 0.85rem 0;
+      font-size: 0.95rem;
+    }
+    .callout.warn {
+      border-left-color: #d97706;
+      background: #fff8eb;
+    }
+    .callout.mission {
+      border-left-color: #7c3aed;
+      background: #f5f0ff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin: 0.6rem 0;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 0.4rem 0;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #f8fbff;
+    }
+    .quiz-option.correct {
+      border-color: var(--good);
+      background: var(--good-bg);
+    }
+    .quiz-option.wrong {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+    }
+    .feedback {
+      margin-top: 0.6rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .checklist label {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+      padding: 0.45rem 0;
+      cursor: pointer;
+    }
+    .checklist input { margin-top: 0.3rem; }
+    .progress {
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem;
+      padding: 1rem 1.15rem;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+    .open-cmd {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.82rem;
+      margin-top: 0.5rem;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0001</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~15–25 min</span>
+      <span class="chip">Skill: first AIAgent</span>
+    </div>
+
+    <h1>Create and run your first agent</h1>
+    <p class="lede">
+      One skill: wire a C# console app to Microsoft Agent Framework so you can call
+      <code>RunAsync</code> and get a real model response. That’s the smallest proof that MAF works for your team evaluation.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> you’re evaluating MAF for the team.
+      Until a hello agent runs on your machine, the evaluation is still brochure-ware.
+      This lesson gets you to “it runs.”
+    </section>
+
+    <!-- ========== KNOWLEDGE ========== -->
+    <section>
+      <h2>1. What you’re building (5 minutes of knowledge)</h2>
+      <p>
+        Microsoft Agent Framework is an SDK for <strong>agents</strong> (LLM-driven units that can later use tools)
+        and <strong>workflows</strong> (explicit multi-step graphs). For team evaluation, start with a single agent —
+        the framework’s own rule of thumb is: if a plain function is enough, don’t use an agent.
+        <a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Overview →</a>
+      </p>
+
+      <h3>When to use an agent vs a workflow</h3>
+      <table>
+        <thead>
+          <tr><th>Use an agent when…</th><th>Use a workflow when…</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Task is open-ended / conversational; autonomous tool use helps</td>
+            <td>Steps are well-defined; you need control over order and handoffs</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:0.9rem;color:var(--muted)">Source: <a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Learn — Agent Framework Overview</a></p>
+
+      <h3>The Step 1 shape (C#)</h3>
+      <p>
+        Official tutorial:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/get-started/your-first-agent?pivots=programming-language-csharp" target="_blank" rel="noopener">Step 1: Your First Agent</a>.
+        Three packages, one client, one agent, one run:
+      </p>
+      <ol>
+        <li><strong>Packages</strong> — <code>Azure.AI.Projects</code>, <code>Azure.Identity</code>, <code>Microsoft.Agents.AI.Foundry</code> (prerelease as of the docs)</li>
+        <li><strong>Auth + endpoint</strong> — <code>DefaultAzureCredential</code> + env vars for endpoint/deployment</li>
+        <li><strong>Create</strong> — <code>AIProjectClient(...).AsAIAgent(model, instructions, name)</code> → <code>AIAgent</code></li>
+        <li><strong>Run</strong> — <code>await agent.RunAsync("...")</code> or stream with <code>RunStreamingAsync</code></li>
+      </ol>
+
+      <pre>using Azure.AI.Projects;
+using Azure.Identity;
+using Microsoft.Agents.AI;
+
+var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT")
+    ?? throw new InvalidOperationException("Set AZURE_OPENAI_ENDPOINT");
+var deploymentName = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_NAME")
+    ?? "gpt-4o-mini";
+
+AIAgent agent = new AIProjectClient(new Uri(endpoint), new DefaultAzureCredential())
+    .AsAIAgent(
+        model: deploymentName,
+        instructions: "You are a friendly assistant. Keep your answers brief.",
+        name: "HelloAgent");
+
+Console.WriteLine(await agent.RunAsync("What is the largest city in France?"));</pre>
+
+      <div class="callout warn">
+        <strong>Production note from the docs:</strong> <code>DefaultAzureCredential</code> is convenient for development.
+        In production, prefer a specific credential (e.g. managed identity) to avoid latency and credential-probing risks.
+        <a href="https://learn.microsoft.com/en-us/agent-framework/get-started/your-first-agent?pivots=programming-language-csharp" target="_blank" rel="noopener">See Step 1 warning</a>.
+      </div>
+
+      <p>
+        Full runnable sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/01-get-started/01_hello_agent" target="_blank" rel="noopener">dotnet/samples/01-get-started/01_hello_agent</a>.
+      </p>
+      <p>
+        Quick lookup while coding:
+        <a href="../reference/first-agent-csharp.html">reference/first-agent-csharp.html</a> ·
+        <a href="../reference/glossary.html">glossary</a>
+      </p>
+    </section>
+
+    <!-- ========== QUIZ ========== -->
+    <section>
+      <h2>2. Check understanding (immediate feedback)</h2>
+      <p style="color:var(--muted);font-size:0.95rem">Pick an answer. You get feedback instantly — no submit button.</p>
+
+      <div class="q" data-q="1">
+        <h3>Q1. What does <code>AsAIAgent(...)</code> return in the tutorial?</h3>
+        <button type="button" class="quiz-option" data-correct="0">A raw OpenAI HTTP response string</button>
+        <button type="button" class="quiz-option" data-correct="1">An <code>AIAgent</code> you can <code>RunAsync</code> / stream against</button>
+        <button type="button" class="quiz-option" data-correct="0">A multi-agent workflow graph</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. Your team needs a fixed 4-step approval process with explicit order. What does the overview push you toward first?</h3>
+        <button type="button" class="quiz-option" data-correct="0">A single chatty agent with long instructions only</button>
+        <button type="button" class="quiz-option" data-correct="1">A <strong>workflow</strong> (explicit multi-step control)</button>
+        <button type="button" class="quiz-option" data-correct="0">Skipping MAF and calling REST by hand always</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. Which env var is required (throws if missing) in the Step 1 C# snippet?</h3>
+        <button type="button" class="quiz-option" data-correct="1"><code>AZURE_OPENAI_ENDPOINT</code></button>
+        <button type="button" class="quiz-option" data-correct="0"><code>OPENAI_API_KEY</code> only (no endpoint)</button>
+        <button type="button" class="quiz-option" data-correct="0"><code>AZURE_OPENAI_DEPLOYMENT_NAME</code> (always required; no default)</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. You want tokens to appear as they’re generated. Which API?</h3>
+        <button type="button" class="quiz-option" data-correct="0"><code>RunAsync</code></button>
+        <button type="button" class="quiz-option" data-correct="1"><code>RunStreamingAsync</code> with <code>await foreach</code></button>
+        <button type="button" class="quiz-option" data-correct="0"><code>AsAIAgent</code> again with <code>stream: true</code></button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <!-- ========== PRACTICE ========== -->
+    <section>
+      <h2>3. Practice: make it run on your machine</h2>
+      <p>
+        Do these in order. Tick each box when done. If you get stuck on Azure auth or endpoints,
+        ask your teacher agent in chat — that’s expected for evaluation setups.
+      </p>
+
+      <div class="checklist" id="practice">
+        <label><input type="checkbox" /> Use frozen sample: <code>src/0001-first-agent</code> (or create your own console project)</label>
+        <label><input type="checkbox" /> Add the three packages from Step 1 (Foundry, Identity, AI.Projects)</label>
+        <label><input type="checkbox" /> Review/adapt create + <code>RunAsync</code> in <code>src/0001-first-agent/Program.cs</code></label>
+        <label><input type="checkbox" /> Set <code>AZURE_OPENAI_ENDPOINT</code> (and deployment name if not using the default)</label>
+        <label><input type="checkbox" /> Ensure Azure auth works locally (e.g. <code>az login</code> so <code>DefaultAzureCredential</code> can succeed)</label>
+        <label><input type="checkbox" /> Run the app and get a printed answer about the largest city in France (or your own prompt)</label>
+        <label><input type="checkbox" /> Optional stretch: switch the same agent to <code>RunStreamingAsync</code> and watch tokens print</label>
+      </div>
+      <p class="progress">Practice: <strong id="pcount">0</strong> / 7 steps ticked</p>
+
+      <div class="callout">
+        <strong>Blocked without Azure?</strong> Tell the teacher agent. We can either (a) walk Foundry/Azure setup, or
+        (b) compare against the official sample repo structure so your evaluation notes stay honest about prerequisites.
+        Don’t fake a “it works” for the team if it only compiles.
+      </div>
+    </section>
+
+    <section>
+      <h2>4. What “done” means for this lesson</h2>
+      <ul>
+        <li>You can explain the client → agent → run pipeline in one sentence to a teammate</li>
+        <li>You know packages + env vars from Step 1 without re-reading the whole page</li>
+        <li>Ideally: the console app returned a real model response once</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">
+        Next lesson (after you report back): either fix env/auth blockers, or move to
+        <strong>adding tools</strong> — the next official get-started step and the first feature most teams care about.
+      </p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>
+        I’m your teacher for this workspace. After this lesson, reply in chat with:
+        quiz confusions, a paste of errors, “agent ran successfully,” or “no Azure yet.”
+        That evidence updates your learning records and chooses the next lesson in your zone of proximal development.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const explanations = {
+      1: {
+        ok: "Yes. AsAIAgent builds an AIAgent — the object you run against.",
+        no: "Not quite. AsAIAgent returns an AIAgent (see Step 1). Workflows are a separate capability."
+      },
+      2: {
+        ok: "Correct. Explicit multi-step control is the workflow case in the overview table.",
+        no: "For well-defined ordered steps, Learn’s overview points at workflows, not a free-form single agent."
+      },
+      3: {
+        ok: "Right. Endpoint is required; deployment name defaults to gpt-4o-mini in the sample.",
+        no: "In the C# Step 1 snippet, AZURE_OPENAI_ENDPOINT throws if missing. Deployment name has a default."
+      },
+      4: {
+        ok: "Exactly — RunStreamingAsync + await foreach for incremental updates.",
+        no: "Non-streaming is RunAsync. Streaming is RunStreamingAsync (see Step 1)."
+      }
+    };
+
+    let correctCount = 0;
+    const answered = new Set();
+
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+
+    const boxes = document.querySelectorAll("#practice input[type=checkbox]");
+    const pcount = document.getElementById("pcount");
+    boxes.forEach((box) => {
+      box.addEventListener("change", () => {
+        pcount.textContent = String([...boxes].filter((b) => b.checked).length);
+      });
+    });
+  </script>
+</body>
+</html>

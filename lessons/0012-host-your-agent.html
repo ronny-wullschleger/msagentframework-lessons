@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0012 — Host Your Agent (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0012</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~25–35 min</span>
+      <span class="chip">Skill: self-host an agent over HTTP</span>
+    </div>
+
+    <h1>Host your agent</h1>
+    <p class="lede">
+      Lessons 0001–0011 ran the agent <em>in-process</em> via <code>dotnet run</code>.
+      Hosting is the next question for a team pilot: how do other apps (or other agents)
+      <strong>call</strong> it? This lesson is local ASP.NET Core — not a production Azure deploy.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> a stack recommendation needs a hosting story.
+      Can we drop an <code>AIAgent</code> into an existing .NET web app and expose a standard HTTP protocol?
+      This is that evidence. Production identity, scale, and App Insights remain a later evaluation phase.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/get-started/hosting" target="_blank" rel="noopener">Step 7 — Host Your Agent</a>
+        ·
+        <a href="https://learn.microsoft.com/en-us/agent-framework/hosting/" target="_blank" rel="noopener">Hosting overview</a>
+        ·
+        <a href="https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/" target="_blank" rel="noopener">Self-hosting</a>
+        ·
+        <a href="https://learn.microsoft.com/en-us/agent-framework/hosting/self-hosting/openai-endpoints" target="_blank" rel="noopener">OpenAI-compatible endpoints</a>
+      </p>
+
+      <h3>Hosting model ≠ protocol</h3>
+      <p>
+        Pick <strong>who runs the process</strong> separately from <strong>how clients talk to it</strong>.
+      </p>
+      <table>
+        <thead><tr><th>Hosting model</th><th>Who operates infra</th><th>Choose when</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Self-host</strong> (this lesson)</td>
+            <td>Your ASP.NET Core app / container / existing service</td>
+            <td>You need app-level control (routes, auth, storage, deploy)</td>
+          </tr>
+          <tr>
+            <td><strong>Foundry Hosted Agents</strong></td>
+            <td>Microsoft Foundry Agent Service</td>
+            <td>You want Microsoft-managed scale, sessions, identity</td>
+          </tr>
+          <tr>
+            <td><strong>Durable Extension</strong></td>
+            <td>Azure Functions or self-hosted durable workers</td>
+            <td>Long-running / reliable / checkpointed workloads</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table>
+        <thead><tr><th>Protocol</th><th>Typical clients</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>OpenAI Responses</strong> (recommended default)</td>
+            <td>Any Responses-compatible client; stateful conversations</td>
+          </tr>
+          <tr>
+            <td>OpenAI Chat Completions</td>
+            <td>Legacy / simple stateless chat clients</td>
+          </tr>
+          <tr>
+            <td>A2A</td>
+            <td>Other agents, regardless of framework</td>
+          </tr>
+          <tr>
+            <td>AG-UI</td>
+            <td>Web frontends with event streaming</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        You can self-host <em>and</em> speak Responses. You can also put the same agent
+        on Foundry Hosted Agents and still speak Responses. The hosting libraries are
+        <strong>protocol adapters</strong> around <code>AIAgent</code> — the agent stays protocol-agnostic.
+      </div>
+
+      <h3>C# self-host shape</h3>
+      <ol>
+        <li>Register an <code>IChatClient</code> in DI.</li>
+        <li><code>builder.AddAIAgent(...)</code> — named agent in the generic host.</li>
+        <li>Optional: <code>WithInMemorySessionStore</code> (dev) or your <code>AgentSessionStore</code> (prod).</li>
+        <li><code>builder.AddOpenAIResponses()</code> then <code>app.MapOpenAIResponses(agent)</code>.</li>
+      </ol>
+      <pre>builder.Services.AddSingleton(chatClient);
+builder.AddOpenAIResponses();
+
+var weather = builder.AddAIAgent("weather", (sp, key) =&gt;
+        sp.GetRequiredService&lt;IChatClient&gt;().AsAIAgent(
+            name: key,
+            instructions: "...",
+            tools: [AIFunctionFactory.Create(GetWeather)]))
+    .WithInMemorySessionStore(withIsolation: false);
+
+var app = builder.Build();
+app.MapOpenAIResponses(weather);   // POST /weather/v1/responses
+app.Run();</pre>
+
+      <h3>What you still own</h3>
+      <p>The hosting package is not a complete production server. Your app still owns:</p>
+      <ul>
+        <li>Authentication / authorization</li>
+        <li>Session isolation (continuation IDs are <em>not</em> proof of ownership)</li>
+        <li>Durable <code>AgentSessionStore</code> (in-memory dies with the process)</li>
+        <li>Request validation, allowed model options, scaling, App Insights / OTel export</li>
+      </ul>
+      <div class="callout warn">
+        .NET hosting packages are <strong>prerelease</strong>. Pin versions (this lesson uses the 1.13 line
+        already in <code>Directory.Build.props</code>) and re-read release notes before a pilot deploy.
+        <code>withIsolation: false</code> is local-only: one trusted user, no auth. Production keeps isolation on
+        and registers a claims-based isolation provider.
+      </div>
+
+      <p>Code: <code>src/0012-hosting/Program.cs</code></p>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. Hosting model and protocol…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Are the same thing: self-host always means A2A</button>
+        <button type="button" class="quiz-option" data-correct="1">Are independent — who runs the process vs how clients talk to it</button>
+        <button type="button" class="quiz-option" data-correct="0">Can only be chosen together in Python</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. <code>AddAIAgent</code> vs <code>MapOpenAIResponses</code>?</h3>
+        <button type="button" class="quiz-option" data-correct="1"><code>AddAIAgent</code> registers the agent in DI; <code>MapOpenAIResponses</code> exposes an HTTP protocol on it</button>
+        <button type="button" class="quiz-option" data-correct="0">Both deploy the agent to Foundry Agent Service</button>
+        <button type="button" class="quiz-option" data-correct="0"><code>MapOpenAIResponses</code> is required even for in-process <code>RunAsync</code></button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. <code>WithInMemorySessionStore</code> in production…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Is the recommended durable store for multi-instance hosts</button>
+        <button type="button" class="quiz-option" data-correct="1">Loses sessions on process exit and does not share across instances — ship your own <code>AgentSessionStore</code></button>
+        <button type="button" class="quiz-option" data-correct="0">Automatically encrypts and isolates every tenant</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. A client-supplied <code>previous_response_id</code> or conversation id…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Is a credential: possessing it proves the caller owns the session</button>
+        <button type="button" class="quiz-option" data-correct="1">Is opaque continuation data — authenticate the caller and isolate sessions; do not treat the id as auth</button>
+        <button type="button" class="quiz-option" data-correct="0">Is ignored unless you enable FIDES</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <p>Two terminals. Keep the host running in the first.</p>
+      <pre>dotnet run --project D:\learn\msagentframework\src\0012-hosting</pre>
+      <ol>
+        <li>Wait until Kestrel listens on <code>http://localhost:5280</code>.</li>
+        <li><strong>Health (no model call):</strong>
+          <pre>Invoke-RestMethod http://localhost:5280/health</pre>
+          Expect JSON with <code>status=ok</code> and <code>responses=/weather/v1/responses</code>.
+        </li>
+        <li><strong>Call the hosted agent</strong> (Zurich weather — should use the GetWeather tool):
+<pre>$body = @{
+  model  = "weather"
+  stream = $false
+  input  = @(
+    @{
+      type    = "message"
+      role    = "user"
+      content = @(@{ type = "input_text"; text = "What is the weather in Zurich?" })
+    }
+  )
+} | ConvertTo-Json -Depth 6
+
+Invoke-RestMethod -Method POST `
+  -Uri http://localhost:5280/weather/v1/responses `
+  -ContentType "application/json" `
+  -Body $body</pre>
+          Confirm the reply mentions cloudy / 15°C (the fake tool result).
+        </li>
+        <li><strong>(Stretch)</strong> POST <code>/v1/conversations</code>, then send a second Responses request with that <code>conversation</code> id asking “And in Bern?” — same hosted session, not a new console process.</li>
+        <li>Stop the host with Ctrl+C when done.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can separate hosting model (self / Foundry / durable) from protocol (Responses / A2A / AG-UI)</li>
+        <li>You registered an agent with <code>AddAIAgent</code> and exposed it with <code>MapOpenAIResponses</code></li>
+        <li>You hit a live HTTP endpoint on localhost and got a tool-backed answer</li>
+        <li>You know in-memory sessions and <code>withIsolation: false</code> are local-only — not a pilot production story</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">
+        Next: team evaluation write-up, or Foundry Hosted Agents / App Insights if the pilot needs a managed host.
+      </p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>
+        Reply with quiz score, the <code>/health</code> JSON, and the agent’s Zurich reply
+        (a short excerpt is enough). Optional: whether conversation continuity worked.
+      </p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — model is who runs it; protocol is the wire format. Mix and match.", no: "Self-host can speak Responses, A2A, or AG-UI. Foundry Hosted Agents can too." },
+      2: { ok: "Correct — DI registration vs protocol mapping. The agent itself stays protocol-agnostic.", no: "AddAIAgent does not deploy to Foundry; MapOpenAIResponses is HTTP hosting, not RunAsync." },
+      3: { ok: "Right — in-memory is process-local. Production implements AgentSessionStore on real storage.", no: "In-memory is gone on restart and does not replicate across instances." },
+      4: { ok: "Exactly — treat continuation ids as untrusted input; isolate by authenticated user/tenant.", no: "Possessing an id is not authorization. Isolation + auth are your app’s job." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

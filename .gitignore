@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+
+# IDE / user-specific
+.idea/
+.vs/
+*.user
+
+# Local settings (real endpoints) - copy launchSettings.template.json instead
+launchSettings.json
+.env
+.env.*
+appsettings.*.local.json
+.azure/

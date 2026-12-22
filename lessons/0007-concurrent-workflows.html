@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0007 — Concurrent workflows (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0007</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~20–30 min</span>
+      <span class="chip">Skill: fan-out / fan-in concurrent workflow</span>
+    </div>
+
+    <h1>Concurrent workflows</h1>
+    <p class="lede">
+      After sequential (0006): run several agents <strong>in parallel</strong> on the same input,
+      then <strong>aggregate</strong> their answers — the classic fan-out / fan-in pattern.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> many pilots need multi-perspective or multi-source work
+      (research + legal + ops, or “two experts on the same question”). Can MAF express that without
+      hand-rolled <code>Task.WhenAll</code>? This lesson is that evidence.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/concurrent" target="_blank" rel="noopener">Concurrent orchestration</a>
+        · Sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/03-workflows/Concurrent/Concurrent" target="_blank" rel="noopener">Concurrent</a>
+        · Edges:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/workflows/edges" target="_blank" rel="noopener">Fan-out / fan-in</a>
+      </p>
+
+      <h3>Sequential vs concurrent</h3>
+      <table>
+        <thead><tr><th></th><th>0006 Sequential</th><th>0007 Concurrent</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Shape</strong></td>
+            <td>A → B → C (pipeline)</td>
+            <td>Input → [A, B, …] → merge</td>
+          </tr>
+          <tr>
+            <td><strong>Timing</strong></td>
+            <td>One after another</td>
+            <td>Agents run in the same superstep (parallel)</td>
+          </tr>
+          <tr>
+            <td><strong>Best for</strong></td>
+            <td>Ordered transforms / handoffs</td>
+            <td>Independent perspectives, scatter-gather</td>
+          </tr>
+          <tr>
+            <td><strong>API in this lesson</strong></td>
+            <td><code>WorkflowBuilder</code> + <code>AddEdge</code></td>
+            <td><code>AddFanOutEdge</code> + <code>AddFanInBarrierEdge</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Fan-out / fan-in (concept)</h3>
+      <ol>
+        <li><strong>Fan-out</strong> — broadcast the same input to multiple executors</li>
+        <li><strong>Parallel run</strong> — each agent answers independently</li>
+        <li><strong>Fan-in (barrier)</strong> — wait for all, then aggregate into one result</li>
+      </ol>
+
+      <div class="callout">
+        Package note: custom executors with <code>[MessageHandler]</code> need
+        <code>Microsoft.Agents.AI.Workflows.Generators</code> (source generator) on the project.
+      </div>
+
+      <h3>What you build</h3>
+      <pre>var physicist = projectClient.AsAIAgent(...).BindAsExecutor(
+    new AIAgentHostOptions { ForwardIncomingMessages = false });
+var chemist = projectClient.AsAIAgent(...).BindAsExecutor(
+    new AIAgentHostOptions { ForwardIncomingMessages = false });
+
+var start = new ConcurrentStartExecutor();      // string → ChatMessage + TurnToken
+var aggregate = new ConcurrentAggregationExecutor(); // List&lt;ChatMessage&gt; → combined string
+
+var workflow = new WorkflowBuilder(start)
+    .AddFanOutEdge(start, [physicist, chemist])
+    .AddFanInBarrierEdge([physicist, chemist], aggregate)
+    .WithOutputFrom(aggregate)
+    .Build();
+
+await using StreamingRun run =
+    await InProcessExecution.RunStreamingAsync(workflow, "What is temperature?");</pre>
+
+      <p>
+        High-level alternative (same idea, less wiring):
+        <code>AgentWorkflowBuilder.BuildConcurrent([physicist, chemist], aggregator)</code>
+        — useful once you understand the edges.
+      </p>
+
+      <div class="callout warn">
+        Superstep model: within a fan-out, executors run concurrently, but the workflow does not
+        advance past the fan-in until <strong>all</strong> sources complete. One slow agent delays the merge.
+        Also: streaming tokens from parallel agents may <strong>interleave</strong> on the console — that is expected.
+      </div>
+
+      <p>
+        Security reminder (0006): concurrent multi-agent still multiplies injection surface —
+        each agent’s output (and any tools) is independent untrusted text unless you gate tools / validate.
+      </p>
+
+      <p>Code: <code>src/0007-concurrent/Program.cs</code></p>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. Fan-out means…</h3>
+        <button type="button" class="quiz-option" data-correct="1">One input is broadcast to multiple executors that can run in parallel</button>
+        <button type="button" class="quiz-option" data-correct="0">Agents always run one after another</button>
+        <button type="button" class="quiz-option" data-correct="0">The workflow deletes intermediate state</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. Fan-in (barrier) waits until…</h3>
+        <button type="button" class="quiz-option" data-correct="0">The first agent finishes</button>
+        <button type="button" class="quiz-option" data-correct="1">All listed source executors have completed (then aggregate)</button>
+        <button type="button" class="quiz-option" data-correct="0">A human approves the graph</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. When is concurrent better than sequential?</h3>
+        <button type="button" class="quiz-option" data-correct="0">Always — sequential is obsolete</button>
+        <button type="button" class="quiz-option" data-correct="1">When steps are independent and you want multi-perspective or scatter-gather</button>
+        <button type="button" class="quiz-option" data-correct="0">Only when you have no LLM</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. <code>AgentWorkflowBuilder.BuildConcurrent</code> is…</h3>
+        <button type="button" class="quiz-option" data-correct="1">A high-level helper that wires concurrent agents + aggregator (edges still fan-out/fan-in under the hood)</button>
+        <button type="button" class="quiz-option" data-correct="0">A replacement for Azure credentials</button>
+        <button type="button" class="quiz-option" data-correct="0">Only available in Python FIDES</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <pre>dotnet run --project D:\learn\msagentframework\src\0007-concurrent</pre>
+      <ol>
+        <li>See both Physicist and Chemist contribute (streaming may interleave)</li>
+        <li>Final <code>WorkflowOutputEvent</code> shows a combined “Perspectives” block</li>
+        <li>(Stretch) Add a third agent (e.g. Historian) to the concurrent set</li>
+        <li>(Stretch) Change the question to something domain-specific for your pilot</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can contrast sequential pipeline vs concurrent fan-out/fan-in</li>
+        <li>You used <code>AddFanOutEdge</code> / <code>AddFanInBarrierEdge</code> (and know about <code>BuildConcurrent</code>)</li>
+        <li>You understand the fan-in barrier waits for all parallel agents</li>
+        <li>You ran <code>src/0007-concurrent</code> end-to-end</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">Next: handoffs, harness, or middleware — based on pilot shape.</p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>Reply with quiz score and/or combined output highlights (physics + chemistry lines).</p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — fan-out broadcasts to multiple parallel executors.", no: "Fan-out = one input → many executors in parallel." },
+      2: { ok: "Correct — barrier fan-in waits for all sources, then aggregates.", no: "Fan-in barrier = wait for every source, not just the first." },
+      3: { ok: "Right — use concurrent when work is independent / multi-perspective.", no: "Sequential still wins for ordered pipelines." },
+      4: { ok: "Exactly — BuildConcurrent is the high-level concurrent helper over fan-out/fan-in.", no: "It composes agents into a concurrent workflow + aggregator." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0009 — Agent middleware (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0009</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~20–30 min</span>
+      <span class="chip">Skill: agent / function / chat middleware</span>
+    </div>
+
+    <h1>Agent middleware</h1>
+    <p class="lede">
+      After multi-agent workflows (0006–0008): intercept runs, tool calls, and model requests
+      without rewriting core agent logic — the .NET place for policy and observability.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> “We use MAF” ≠ protected from prompt injection (0006).
+      On C#, the practical stack is <strong>tool approval (0003) + middleware + strict tool validation</strong>.
+      This lesson is evidence that policy hooks exist and are usable in your pilot.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/agents/middleware/" target="_blank" rel="noopener">Agent Middleware</a>
+        · Sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/02-agents/Agents/Agent_Step11_Middleware" target="_blank" rel="noopener">Agent_Step11_Middleware</a>
+        · Pipeline:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/agents/agent-pipeline" target="_blank" rel="noopener">Agent pipeline architecture</a>
+      </p>
+
+      <h3>Three layers (C#)</h3>
+      <table>
+        <thead><tr><th>Layer</th><th>Hooks</th><th>Register with</th><th>Typical use</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Agent run</strong></td>
+            <td><code>RunAsync</code> in/out</td>
+            <td><code>agent.AsBuilder().Use(runFunc:, runStreamingFunc:)</code></td>
+            <td>Guardrails, PII redaction, logging, early deny</td>
+          </tr>
+          <tr>
+            <td><strong>Function call</strong></td>
+            <td>Each tool invoke</td>
+            <td><code>.Use(FunctionMiddleware)</code></td>
+            <td>Arg validation, tool logging, result override</td>
+          </tr>
+          <tr>
+            <td><strong>IChatClient</strong></td>
+            <td>Each model request</td>
+            <td><code>chatClient.AsBuilder().Use(...)</code> / <code>clientFactory</code></td>
+            <td>Latency logs, prompt inspection pre-LLM</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        Function middleware needs an agent that uses <code>FunctionInvokingChatClient</code>
+        (e.g. <code>ChatClientAgent</code> / Foundry <code>AsAIAgent</code>). Chains call
+        <code>next</code>; skip <code>next</code> (or return early from run middleware) to short-circuit.
+      </div>
+
+      <h3>What you build</h3>
+      <pre>// Chat-client middleware on the base agent
+AIAgent baseAgent = projectClient.AsAIAgent(
+    model: deploymentName,
+    tools: [AIFunctionFactory.Create(GetWeather)],
+    clientFactory: chatClient =&gt; chatClient
+        .AsBuilder()
+        .Use(getResponseFunc: ChatClientLoggingMiddleware, getStreamingResponseFunc: null)
+        .Build());
+
+// Agent-level: function log + security guardrail
+AIAgent agent = baseAgent
+    .AsBuilder()
+    .Use(FunctionLoggingMiddleware)
+    .Use(runFunc: SecurityGuardrailMiddleware, runStreamingFunc: null)
+    .Build();
+
+// Guardrail can return without calling innerAgent.RunAsync → no model/tool cost
+// Function middleware logs name/args/result around next(context)</pre>
+
+      <h3>Middleware vs tool approval (0003)</h3>
+      <table>
+        <thead><tr><th></th><th>Middleware</th><th>Tool approval</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Who decides</strong></td>
+            <td>Your code (automatic policy)</td>
+            <td>A human (HITL)</td>
+          </tr>
+          <tr>
+            <td><strong>Best for</strong></td>
+            <td>Always-on filters, logging, arg checks</td>
+            <td>Irreversible / high-impact tools</td>
+          </tr>
+          <tr>
+            <td><strong>Combine?</strong></td>
+            <td colspan="2">Yes — sample Step11 chains both</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        Keyword guardrails in this lesson are <strong>demo-grade</strong>, not production security.
+        Real pilots need allow-listed tools, schema validation, and threat-model-driven filters.
+        Provide both <code>runFunc</code> and <code>runStreamingFunc</code> when you care about true streaming
+        (non-streaming-only middleware forces batching for stream APIs).
+      </div>
+
+      <p>Code: <code>src/0009-middleware/Program.cs</code></p>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. Agent run middleware intercepts…</h3>
+        <button type="button" class="quiz-option" data-correct="1">The whole agent run (messages in / response out), before/around tools and the model</button>
+        <button type="button" class="quiz-option" data-correct="0">Only Azure credential probing</button>
+        <button type="button" class="quiz-option" data-correct="0">Only workflow fan-in barriers</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. Function-calling middleware is for…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Deploying agents to Kubernetes</button>
+        <button type="button" class="quiz-option" data-correct="1">Inspecting/modifying each tool invocation (args, result, skip next)</button>
+        <button type="button" class="quiz-option" data-correct="0">Replacing the need for system instructions</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. In this lesson, a blocked “password” question…</h3>
+        <button type="button" class="quiz-option" data-correct="1">Returns from run middleware without calling the model or tools</button>
+        <button type="button" class="quiz-option" data-correct="0">Still bills a full model call, then redacts</button>
+        <button type="button" class="quiz-option" data-correct="0">Only works in Python FIDES</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. Middleware vs tool approval — best combo for pilots is…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Pick only one; they conflict</button>
+        <button type="button" class="quiz-option" data-correct="1">Automatic policy in middleware + human gates for side-effect tools</button>
+        <button type="button" class="quiz-option" data-correct="0">Neither — wait for FIDES .NET only</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <pre>dotnet run --project D:\learn\msagentframework\src\0009-middleware</pre>
+      <ol>
+        <li>Run 1: weather in Zurich — see <code>[security] allowed</code>, <code>[chat]</code>, <code>[function]</code></li>
+        <li>Run 2: password question — <code>[security] BLOCKED</code> and <strong>no</strong> chat/function lines</li>
+        <li>Run 3: weather in Bern — middleware chain still works after a block</li>
+        <li>(Stretch) Block a tool arg in function middleware (e.g. empty location) without calling <code>next</code></li>
+        <li>(Stretch) Compare with official <code>Agent_Step11_Middleware</code> (PII, HITL approval middleware)</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can name the three C# middleware layers and when to use each</li>
+        <li>You registered middleware with <code>AsBuilder().Use</code> and <code>clientFactory</code></li>
+        <li>You saw a guardrail short-circuit vs a normal tool path in console logs</li>
+        <li>You can explain middleware + tool approval as the .NET safety baseline until FIDES</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">Next: harness (batteries-included agent), or hosting — based on pilot shape.</p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>Reply with quiz score and whether Run 2 showed BLOCKED with no <code>[chat]</code>/<code>[function]</code> lines.</p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — run middleware wraps the whole agent invocation.", no: "Run middleware sits around RunAsync, not credentials or fan-in." },
+      2: { ok: "Correct — function middleware wraps each tool call.", no: "It intercepts tool invocations (name, args, result)." },
+      3: { ok: "Right — early return skips model and tools (see [security] BLOCKED).", no: "The demo returns before innerAgent.RunAsync." },
+      4: { ok: "Exactly — automatic policy + HITL for high-impact tools is the practical C# stack.", no: "They complement each other; FIDES .NET is still coming." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

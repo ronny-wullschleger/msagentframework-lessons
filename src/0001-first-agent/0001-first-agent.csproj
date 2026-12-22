@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lesson0001</RootNamespace>
+    <AssemblyName>0001-first-agent</AssemblyName>
+  </PropertyGroup>
+</Project>

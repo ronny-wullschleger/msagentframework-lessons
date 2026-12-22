@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tools (C#) — Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #f7f4ef; --ink: #1a1a1a; --muted: #5c5c5c; --card: #ffffff;
+      --accent: #0f6cbd; --border: #e2ddd4; --code-bg: #1e1e1e; --code-fg: #d4d4d4;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    header, main, footer { max-width: 760px; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+    header { padding-top: 2.5rem; padding-bottom: 0.5rem; }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.65rem; letter-spacing: -0.02em; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding-bottom: 2.5rem; }
+    h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 1.75rem 0 0.6rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.15rem; }
+    pre {
+      margin: 0.5rem 0 0; background: var(--code-bg); color: var(--code-fg); border-radius: 10px;
+      padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em; }
+    ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+    li { margin: 0.25rem 0; }
+    a { color: var(--accent); }
+    footer { padding-bottom: 2rem; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tools (C#) — Cheat Sheet</h1>
+    <p>Step 2 essence. Register a C# method the model can call.</p>
+  </header>
+  <main>
+    <h2>Namespaces</h2>
+    <div class="card">
+      <pre>using System.ComponentModel;   // [Description]
+using Microsoft.Extensions.AI; // AIFunctionFactory
+using Microsoft.Agents.AI;     // AIAgent / AsAIAgent</pre>
+    </div>
+
+    <h2>Define + register</h2>
+    <div class="card">
+      <pre>[Description("Get the weather for a given location.")]
+static string GetWeather(
+    [Description("The location to get the weather for.")] string location)
+    => $"The weather in {location} is cloudy with a high of 15°C.";
+
+AIAgent agent = client.AsAIAgent(
+    model: deploymentName,
+    instructions: "You are a helpful assistant.",
+    tools: [AIFunctionFactory.Create(GetWeather)]);</pre>
+    </div>
+
+    <h2>Invoke</h2>
+    <div class="card">
+      <pre>Console.WriteLine(await agent.RunAsync("What is the weather like in Amsterdam?"));
+
+await foreach (var update in agent.RunStreamingAsync("Weather in Amsterdam?"))
+    Console.Write(update);</pre>
+    </div>
+
+    <h2>Loop</h2>
+    <div class="card">
+      <ul>
+        <li>User message → model may request tool call</li>
+        <li>Runtime runs your method with model-chosen args</li>
+        <li>Tool result → model writes final answer</li>
+      </ul>
+    </div>
+
+    <h2>Sources</h2>
+    <div class="card">
+      <ul>
+        <li><a href="https://learn.microsoft.com/en-us/agent-framework/get-started/add-tools?pivots=programming-language-csharp">Step 2: Add Tools</a></li>
+        <li><a href="https://learn.microsoft.com/en-us/agent-framework/agents/tools/function-tools">Function tools deep-dive</a></li>
+        <li><a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/01-get-started/02_add_tools">Sample 02_add_tools</a></li>
+      </ul>
+    </div>
+  </main>
+  <footer>C# track · Microsoft Agent Framework</footer>
+</body>
+</html>

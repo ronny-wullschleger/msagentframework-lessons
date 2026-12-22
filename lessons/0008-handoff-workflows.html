@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0008 — Handoff workflows (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0008</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~20–30 min</span>
+      <span class="chip">Skill: handoff orchestration</span>
+    </div>
+
+    <h1>Handoff workflows</h1>
+    <p class="lede">
+      After sequential (0006) and concurrent (0007): let agents <strong>transfer ownership</strong>
+      of the conversation to a specialist — dynamic routing, not a fixed pipeline.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> support bots, triage + domain experts, and “route then own”
+      are classic pilot shapes. Can MAF express that without a custom router service? This lesson is that evidence.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff" target="_blank" rel="noopener">Handoff orchestration</a>
+        · Sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/03-workflows/Orchestration/Handoff" target="_blank" rel="noopener">Orchestration/Handoff</a>
+        · Patterns index:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/" target="_blank" rel="noopener">Workflow orchestrations</a>
+      </p>
+
+      <h3>Three multi-agent shapes so far</h3>
+      <table>
+        <thead><tr><th></th><th>0006 Sequential</th><th>0007 Concurrent</th><th>0008 Handoff</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Shape</strong></td>
+            <td>A → B → C</td>
+            <td>Input → [A, B] → merge</td>
+            <td>Mesh: agent picks next owner</td>
+          </tr>
+          <tr>
+            <td><strong>Who decides next?</strong></td>
+            <td>Graph edges (you)</td>
+            <td>Graph edges (you)</td>
+            <td>Current agent (via handoff tool)</td>
+          </tr>
+          <tr>
+            <td><strong>Ownership</strong></td>
+            <td>Pipeline step</td>
+            <td>All parallel, then aggregate</td>
+            <td>Receiving agent owns the task</td>
+          </tr>
+          <tr>
+            <td><strong>Best for</strong></td>
+            <td>Ordered transforms</td>
+            <td>Independent perspectives</td>
+            <td>Triage + specialists, support routing</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Handoff vs agent-as-tools</h3>
+      <ul>
+        <li><strong>Handoff</strong> — control is transferred; the specialist takes <em>full ownership</em>. No central orchestrator after the handoff.</li>
+        <li><strong>Agent-as-tools</strong> — a primary agent calls others as tools and keeps overall responsibility; control returns to the primary.</li>
+      </ul>
+      <p>
+        Internally, handoff is a <strong>mesh</strong>: participants share conversation context (user + agent messages),
+        but handoff tool calls themselves are filtered out of history so models do not see workflow plumbing.
+      </p>
+
+      <h3>What you build</h3>
+      <pre>var workflow = AgentWorkflowBuilder.CreateHandoffBuilderWith(triageAgent)
+    .WithHandoffs(triageAgent, [mathTutor, historyTutor])  // triage routes out
+    .WithHandoffs([mathTutor, historyTutor], triageAgent)  // specialists can return
+    .Build();
+// Note: skip EnableReturnToPrevious() here — it pins the *next* user turn to the last
+// specialist, so a new seed / topic change never re-enters triage (wrong tutor).
+
+// Multi-turn: ONE open run. After each agent reply, read console input (agent may ask back).
+await using StreamingRun run = await InProcessExecution.OpenStreamingAsync(workflow);
+
+// Each turn: send user text + TurnToken, stream until idle, then prompt again
+await run.TrySendMessageAsync(userText);
+await run.TrySendMessageAsync(new TurnToken(emitEvents: true));
+await foreach (WorkflowEvent evt in run.WatchStreamAsync()) { /* print updates */ }
+// Agent asked a follow-up? Type the answer — triage routes short follow-ups by context.</pre>
+
+      <div class="callout warn">
+        <strong>Event pitfall:</strong> <code>AgentResponseUpdateEvent</code> <em>inherits</em>
+        <code>WorkflowOutputEvent</code>. If you <code>break</code> on every <code>WorkflowOutputEvent</code>,
+        you stop after the first streaming token — later questions look “unanswered.”
+        For multi-turn, prefer one <code>OpenStreamingAsync</code> run and let
+        <code>WatchStreamAsync</code> finish the turn naturally (official sample). If you snapshot history,
+        match only a pure output that carries <code>List&lt;ChatMessage&gt;</code>, not update events.
+      </div>
+
+      <div class="callout warn">
+        <strong>Routing pitfall:</strong> <code>EnableReturnToPrevious()</code> sends the next user message
+        to the <em>last specialist</em>, not triage. That is great only if every reply is a follow-up
+        to that specialist. For seed arrays or free-form topic switches, leave it off so
+        <code>triage_agent</code> re-selects the tutor. Instruct specialists to hand off to triage when
+        the user leaves their domain.
+      </div>
+
+      <div class="callout">
+        <code>CreateHandoffBuilderWith</code> injects handoff tools on each agent from the rules you declare.
+        Agents must support <strong>local tool execution</strong>. Default mode is <strong>interactive</strong>:
+        when an agent answers without handing off, control returns for the next user message
+        (this lesson: that message enters at triage again).
+      </div>
+
+      <h3>Optional builders (know they exist)</h3>
+      <ul>
+        <li><code>WithAutonomousMode()</code> — keep going without user input (turn limit / continuation prompt)</li>
+        <li><code>ApprovalRequiredAIFunction</code> on a specialist — same HITL pause pattern as lesson 0003, inside handoff</li>
+        <li><code>EnableReturnToPrevious()</code> — sticky specialist for the next turn; avoid with multi-topic seeds</li>
+      </ul>
+
+      <div class="callout warn">
+        Routing quality depends on instructions + model judgment. A vague triage prompt can mis-route.
+        For pilots: constrain domains, log which executor spoke, and gate side-effect tools with approval.
+        Multi-agent still multiplies prompt-injection surface (see 0006 security notes).
+      </div>
+
+      <p>Code: <code>src/0008-handoffs/Program.cs</code></p>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. In handoff orchestration, after a handoff the receiving agent…</h3>
+        <button type="button" class="quiz-option" data-correct="1">Takes full ownership of the conversation for that turn(s)</button>
+        <button type="button" class="quiz-option" data-correct="0">Only returns a tool result to a fixed primary agent</button>
+        <button type="button" class="quiz-option" data-correct="0">Always runs in parallel with every other agent</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. <code>CreateHandoffBuilderWith(triage)</code> + <code>WithHandoffs</code> define…</h3>
+        <button type="button" class="quiz-option" data-correct="0">A sequential pipeline that never changes order</button>
+        <button type="button" class="quiz-option" data-correct="1">Which agents may transfer control to which other agents</button>
+        <button type="button" class="quiz-option" data-correct="0">Azure credential fallback order</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. Handoff is interactive by default because…</h3>
+        <button type="button" class="quiz-option" data-correct="1">If an agent answers without calling a handoff tool, the workflow returns control for the next user input</button>
+        <button type="button" class="quiz-option" data-correct="0">LLMs cannot call tools in workflows</button>
+        <button type="button" class="quiz-option" data-correct="0">Handoff only works with console apps</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. Handoff vs agent-as-tools — the key difference is…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Handoff is Python-only; tools are C#-only</button>
+        <button type="button" class="quiz-option" data-correct="1">Handoff transfers ownership; agent-as-tools keeps a primary in charge after sub-tasks</button>
+        <button type="button" class="quiz-option" data-correct="0">There is no difference — marketing synonyms</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <pre>dotnet run --project D:\learn\msagentframework\src\0008-handoffs</pre>
+      <ol>
+        <li>Press <strong>Enter</strong> to use each seed question, or type your own</li>
+        <li>Math seeds → <code>math_tutor</code>; history seed → <code>history_tutor</code> (who should ask a follow-up)</li>
+        <li>When an agent asks you something, <strong>type a reply</strong> (not blank) — conversation continues on the same run</li>
+        <li>Blank line after a reply advances to the next seed; type <code>exit</code> to quit</li>
+        <li>(Stretch) Incomplete math question (“help with integration”) → tutor should ask you to clarify</li>
+        <li>(Stretch) Read <code>WithAutonomousMode</code> — opposite of interactive ask-back</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can contrast sequential / concurrent / handoff ownership models</li>
+        <li>You used <code>AgentWorkflowBuilder.CreateHandoffBuilderWith</code> + <code>WithHandoffs</code></li>
+        <li>You saw dynamic routing in streaming output (triage then specialist)</li>
+        <li>You ran <code>src/0008-handoffs</code> end-to-end</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">Next: harness, middleware, or hosting — based on pilot shape.</p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>Reply with quiz score and which agents spoke on the math vs history turns.</p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — handoff transfers full ownership to the receiving agent.", no: "Handoff = transfer ownership, not a sub-tool return to a primary." },
+      2: { ok: "Correct — WithHandoffs configures the allowed transfer graph.", no: "Those APIs define routing rules between agents." },
+      3: { ok: "Right — no handoff tool call means wait for the next user message (unless autonomous mode).", no: "Interactive default: answer without handoff → back to the user." },
+      4: { ok: "Exactly — ownership transfer vs primary-retains-control is the core distinction.", no: "Handoff ≠ agent-as-tools; ownership model differs." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

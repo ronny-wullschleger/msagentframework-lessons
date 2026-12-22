@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0004 — Multi-turn sessions (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0004</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~10–15 min</span>
+      <span class="chip">Skill: AgentSession</span>
+    </div>
+
+    <h1>Multi-turn conversations</h1>
+    <p class="lede">
+      One skill: use <code>AgentSession</code> so later <code>RunAsync</code> calls see earlier messages.
+      You already used a session for tool approval — this lesson is the general pattern.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> real copilots are multi-turn.
+      If session history is awkward or expensive, that is evaluation evidence for the team.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/get-started/multi-turn?pivots=programming-language-csharp" target="_blank" rel="noopener">Step 3: Multi-Turn Conversations</a>.
+      </p>
+
+      <h3>Without a session</h3>
+      <p>Each <code>RunAsync("...")</code> is a one-shot turn. The agent does not remember prior user messages.</p>
+
+      <h3>With a session</h3>
+      <ol>
+        <li><code>AgentSession session = await agent.CreateSessionAsync();</code></li>
+        <li>Pass the <strong>same</strong> <code>session</code> to every related <code>RunAsync</code> / <code>RunStreamingAsync</code></li>
+        <li>History lives in that session object (until you create a new one)</li>
+      </ol>
+
+      <pre>AgentSession session = await agent.CreateSessionAsync();
+
+Console.WriteLine(await agent.RunAsync("My name is Alice and I love hiking.", session));
+// Second turn — agent can recall name + hobby
+Console.WriteLine(await agent.RunAsync("What do you remember about me?", session));</pre>
+
+      <table>
+        <thead><tr><th>Object</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><code>AIAgent</code></td><td>Model + instructions (+ tools). Reusable.</td></tr>
+          <tr><td><code>AgentSession</code></td><td>Conversation state for one dialogue thread.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <strong>Link to tool approval:</strong> HITL approval also needs a session because
+        “request approval → user decides → continue” is multi-turn by nature.
+        New session = new thread = lost pending approval context.
+      </div>
+
+      <p>
+        Sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/01-get-started/03_multi_turn" target="_blank" rel="noopener">03_multi_turn</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. What does <code>CreateSessionAsync</code> give you?</h3>
+        <button type="button" class="quiz-option" data-correct="0">A new Azure deployment</button>
+        <button type="button" class="quiz-option" data-correct="1">An <code>AgentSession</code> that holds conversation history for later runs</button>
+        <button type="button" class="quiz-option" data-correct="0">A permanent user profile in Foundry</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. Second turn should recall turn 1. What must you do?</h3>
+        <button type="button" class="quiz-option" data-correct="1">Pass the <strong>same</strong> session instance to both <code>RunAsync</code> calls</button>
+        <button type="button" class="quiz-option" data-correct="0">Call <code>CreateSessionAsync</code> again before every message</button>
+        <button type="button" class="quiz-option" data-correct="0">Put the first answer into <code>instructions:</code> manually</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. You create a <em>new</em> session and ask “What do you remember about me?”</h3>
+        <button type="button" class="quiz-option" data-correct="1">It should not know Alice/hiking from the other session</button>
+        <button type="button" class="quiz-option" data-correct="0">It always remembers every past session forever</button>
+        <button type="button" class="quiz-option" data-correct="0">Sessions share history by agent name automatically</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. Why did tool approval also need a session?</h3>
+        <button type="button" class="quiz-option" data-correct="0">Azure requires sessions for any tool</button>
+        <button type="button" class="quiz-option" data-correct="1">Approval is multi-step: pause → human decision → continue the same thread</button>
+        <button type="button" class="quiz-option" data-correct="0">Sessions disable Managed Identity</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <ol>
+        <li>Run <code>src/0004-multi-turn</code> (<code>dotnet run --project src/0004-multi-turn</code>)</li>
+        <li>Confirm same-session turn 2 mentions Alice / hiking</li>
+        <li>Confirm fresh-session answer does <em>not</em> recall that</li>
+      </ol>
+      <p class="callout">Optional stretch: multi-turn + weather tool (no approval) in one session.</p>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can explain agent vs session in one sentence</li>
+        <li>You know same session = memory; new session = clean slate</li>
+        <li>You connect this to tool-approval multi-step runs</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">Next after report-back: memory/context providers (Step 4) or tools+session combined.</p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>Reply with quiz score and/or run output from both sections (same vs fresh session).</p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — AgentSession is the conversation bag for later RunAsync calls.", no: "CreateSessionAsync returns an AgentSession for history, not a deployment." },
+      2: { ok: "Correct — reuse the same session instance.", no: "A new session each time resets history; pass the same session." },
+      3: { ok: "Right — sessions are isolated threads.", no: "History does not jump sessions by default." },
+      4: { ok: "Exactly — HITL is multi-turn state on one session.", no: "Approval continues the same dialogue after the human decides." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

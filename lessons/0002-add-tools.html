@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0002 — Add tools (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --card: #fffcf7;
+      --accent: #0f6cbd;
+      --accent-dark: #0a4d8c;
+      --good: #0d7a4f;
+      --good-bg: #e6f6ee;
+      --bad: #b42318;
+      --bad-bg: #fef3f2;
+      --border: #e7e0d5;
+      --code-bg: #1e1e1e;
+      --code-fg: #e5e5e5;
+      --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block;
+      background: var(--chip);
+      color: var(--accent-dark);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin: 0 0 0.5rem;
+    }
+    .lede { font-size: 1.05rem; color: var(--muted); margin: 0 0 1.5rem; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.35rem;
+      margin: 1rem 0;
+      box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; letter-spacing: -0.02em; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em;
+      background: #f0ebe3;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: #f0f7fc;
+      padding: 0.75rem 1rem;
+      border-radius: 0 10px 10px 0;
+      margin: 0.85rem 0;
+      font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 0.4rem 0;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback {
+      margin-top: 0.6rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .checklist label {
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+      padding: 0.45rem 0;
+      cursor: pointer;
+    }
+    .checklist input { margin-top: 0.3rem; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem;
+      padding: 1rem 1.15rem;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0002</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~15–20 min</span>
+      <span class="chip">Skill: function tools</span>
+    </div>
+
+    <h1>Add tools to your agent</h1>
+    <p class="lede">
+      One skill: register a C# method as a tool so the model can call it during
+      <code>RunAsync</code> — the first capability most teams need for a real pilot.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> a chat-only agent is a demo.
+      Tools are how MAF reaches your domain (weather, ERP, search, internal APIs).
+      If tool wiring is painful, that is evaluation evidence.
+    </section>
+
+    <section>
+      <h2>1. What you’re building</h2>
+      <p>
+        Official step:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/get-started/add-tools?pivots=programming-language-csharp" target="_blank" rel="noopener">Step 2: Add Tools</a>.
+      </p>
+
+      <h3>Loop (mental model)</h3>
+      <ol>
+        <li>User asks something that needs data/action</li>
+        <li>Model chooses a tool + arguments (from descriptions you provide)</li>
+        <li>Runtime executes your C# method</li>
+        <li>Model turns the tool result into a natural-language answer</li>
+      </ol>
+
+      <h3>Three pieces</h3>
+      <table>
+        <thead>
+          <tr><th>Piece</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>[Description]</code></td>
+            <td>Tells the model <em>what</em> the method/parameter is for</td>
+          </tr>
+          <tr>
+            <td><code>AIFunctionFactory.Create(...)</code></td>
+            <td>Wraps the method as an <code>AIFunction</code> tool</td>
+          </tr>
+          <tr>
+            <td><code>tools: [...]</code> on <code>AsAIAgent</code></td>
+            <td>Registers tools with the agent</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <pre>using System.ComponentModel;
+using Microsoft.Extensions.AI;
+
+[Description("Get the weather for a given location.")]
+static string GetWeather(
+    [Description("The location to get the weather for.")] string location)
+    =&gt; $"The weather in {location} is cloudy with a high of 15°C.";
+
+AIAgent agent = new AIProjectClient(new Uri(endpoint), credential)
+    .AsAIAgent(
+        model: deploymentName,
+        instructions: "You are a helpful assistant.",
+        tools: [AIFunctionFactory.Create(GetWeather)]);
+
+Console.WriteLine(await agent.RunAsync("What is the weather like in Amsterdam?"));</pre>
+
+      <div class="callout warn">
+        The sample weather tool is <strong>fake/hardcoded</strong> on purpose.
+        You’re proving the tool loop, not a meteorology product.
+        For team eval, note: real tools need auth, timeouts, errors, and approval policies.
+      </div>
+
+      <p>
+        Full sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/01-get-started/02_add_tools" target="_blank" rel="noopener">02_add_tools</a>
+        · Cheat sheet: <a href="../reference/tools-csharp.html">reference/tools-csharp.html</a>
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Check understanding</h2>
+      <p style="color:var(--muted);font-size:0.95rem">Pick an answer — instant feedback.</p>
+
+      <div class="q" data-q="1">
+        <h3>Q1. Why does <code>[Description]</code> matter on the tool method?</h3>
+        <button type="button" class="quiz-option" data-correct="0">It is required by the C# compiler to compile the method</button>
+        <button type="button" class="quiz-option" data-correct="1">It helps the model decide when/how to call the tool</button>
+        <button type="button" class="quiz-option" data-correct="0">It sets the Azure deployment name</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. How do you attach a C# method as a tool in Step 2?</h3>
+        <button type="button" class="quiz-option" data-correct="0"><code>agent.AddPlugin(GetWeather)</code> only</button>
+        <button type="button" class="quiz-option" data-correct="1"><code>tools: [AIFunctionFactory.Create(GetWeather)]</code> on <code>AsAIAgent</code></button>
+        <button type="button" class="quiz-option" data-correct="0">Put the method name in the instructions string only</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. User: “Weather in Amsterdam?” What should happen?</h3>
+        <button type="button" class="quiz-option" data-correct="0">The model invents weather without calling C# (always)</button>
+        <button type="button" class="quiz-option" data-correct="1">Model may call <code>GetWeather</code>, then answer using the tool result</button>
+        <button type="button" class="quiz-option" data-correct="0">You must call <code>GetWeather</code> yourself before <code>RunAsync</code></button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. For team evaluation, tools mainly prove…</h3>
+        <button type="button" class="quiz-option" data-correct="1">The agent can reach real app capabilities beyond pure chat</button>
+        <button type="button" class="quiz-option" data-correct="0">That workflows are never needed</button>
+        <button type="button" class="quiz-option" data-correct="0">That Managed Identity is required on laptops</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <div class="checklist" id="practice">
+        <label><input type="checkbox" /> Use project <code>src/0002-add-tools</code> (env via launchSettings; auth from Lesson 0001)</label>
+        <label><input type="checkbox" /> Add <code>GetWeather</code> with <code>[Description]</code> attributes</label>
+        <label><input type="checkbox" /> Pass <code>tools: [AIFunctionFactory.Create(GetWeather)]</code></label>
+        <label><input type="checkbox" /> <code>dotnet run</code> with a weather question about a city</label>
+        <label><input type="checkbox" /> Confirm the answer reflects the tool string (e.g. “cloudy…15°C”)</label>
+        <label><input type="checkbox" /> Optional: second tool (e.g. <code>GetTime</code>) or streaming + tools</label>
+      </div>
+      <p class="progress">Practice: <strong id="pcount">0</strong> / 6 steps ticked</p>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can explain the tool loop in one sentence</li>
+        <li>You know <code>Description</code> + <code>AIFunctionFactory.Create</code> + <code>tools:</code></li>
+        <li>A weather question returned an answer grounded in your C# method</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">
+        Next (after report-back): multi-turn sessions, or a second realistic tool for your domain.
+      </p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>
+        Reply with quiz score, run output, or errors.
+        Evidence updates learning records and the next lesson.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const explanations = {
+      1: {
+        ok: "Yes — descriptions are for the model’s tool-selection, not the C# compiler.",
+        no: "Descriptions guide the model when choosing tools and arguments."
+      },
+      2: {
+        ok: "Correct — Step 2 wires tools via AIFunctionFactory.Create on AsAIAgent.",
+        no: "Official path: tools: [AIFunctionFactory.Create(GetWeather)]."
+      },
+      3: {
+        ok: "Right — the agent runtime can invoke the tool mid-run, then answer.",
+        no: "You don’t pre-call the tool; the agent decides during RunAsync."
+      },
+      4: {
+        ok: "Exactly — tools bridge chat to systems the team already cares about.",
+        no: "Tools prove real capability integration, not that workflows disappear."
+      }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+    const boxes = document.querySelectorAll("#practice input[type=checkbox]");
+    const pcount = document.getElementById("pcount");
+    boxes.forEach((box) => {
+      box.addEventListener("change", () => {
+        pcount.textContent = String([...boxes].filter((b) => b.checked).length);
+      });
+    });
+  </script>
+</body>
+</html>

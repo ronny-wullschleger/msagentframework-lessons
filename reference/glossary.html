@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MAF Glossary — C#</title>
+  <style>
+    :root {
+      --bg: #f7f4ef;
+      --ink: #1a1a1a;
+      --muted: #5c5c5c;
+      --card: #ffffff;
+      --accent: #0f6cbd;
+      --accent-soft: #e8f2fb;
+      --border: #e2ddd4;
+      --code-bg: #f0ebe3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 1rem;
+    }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.35rem;
+    }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 1.25rem 3rem;
+    }
+    .term {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      margin: 0.75rem 0;
+    }
+    .term h2 {
+      font-size: 1.05rem;
+      margin: 0 0 0.35rem;
+      color: var(--accent);
+      font-weight: 650;
+    }
+    .term p { margin: 0; font-size: 0.95rem; }
+    .term code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .csharp { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+    footer {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 1.25rem 2rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    @media print {
+      body { background: white; }
+      .term { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Microsoft Agent Framework — Glossary</h1>
+    <p>C# track. Terms used consistently across lessons. Print-friendly.</p>
+  </header>
+  <main>
+    <article class="term">
+      <h2>Agent Framework (MAF)</h2>
+      <p>Microsoft’s open multi-language SDK for building AI agents and multi-agent workflows. Successor direction for Semantic Kernel + AutoGen patterns.</p>
+    </article>
+    <article class="term">
+      <h2>AI agent</h2>
+      <p>An autonomous unit powered by an LLM that takes input, may call tools/MCP servers, and produces a response. In C#, the core type is typically <code>AIAgent</code>.</p>
+      <p class="csharp">C#: <code>AIAgent</code>, created e.g. via <code>AIProjectClient.AsAIAgent(...)</code></p>
+    </article>
+    <article class="term">
+      <h2>Workflow</h2>
+      <p>A graph-based orchestration connecting agents and functions for multi-step work: typed routing, checkpoints, human-in-the-loop. Prefer when steps and control flow must be explicit.</p>
+    </article>
+    <article class="term">
+      <h2>Harness</h2>
+      <p>An opinionated, batteries-included agent setup for long multi-step tasks (planning, memory, tool approval, observability). Beyond the minimal hello-agent path.</p>
+    </article>
+    <article class="term">
+      <h2>Instructions</h2>
+      <p>System-level guidance for the agent’s behaviour (tone, constraints, role). Passed when creating the agent.</p>
+      <p class="csharp">C#: <code>instructions:</code> argument to <code>AsAIAgent</code></p>
+    </article>
+    <article class="term">
+      <h2>Run (non-streaming)</h2>
+      <p>Execute one turn and wait for the full response.</p>
+      <p class="csharp">C#: <code>await agent.RunAsync("...")</code></p>
+    </article>
+    <article class="term">
+      <h2>Run (streaming)</h2>
+      <p>Execute and receive incremental updates as they are generated.</p>
+      <p class="csharp">C#: <code>await foreach (var update in agent.RunStreamingAsync("..."))</code></p>
+    </article>
+    <article class="term">
+      <h2>Foundry / AI Project client</h2>
+      <p>Client used to talk to a Microsoft Foundry (or related Azure AI project) endpoint and create agents bound to a deployed model.</p>
+      <p class="csharp">C#: <code>AIProjectClient</code> + package <code>Microsoft.Agents.AI.Foundry</code></p>
+    </article>
+    <article class="term">
+      <h2>DefaultAzureCredential</h2>
+      <p>Azure Identity chain that tries several auth methods (CLI, VS, managed identity, …). Convenient for local dev; docs warn against relying on it blindly in production.</p>
+      <p class="csharp">Package: <code>Azure.Identity</code></p>
+    </article>
+    <article class="term">
+      <h2>Tool</h2>
+      <p>A function or capability the agent can invoke (e.g. your C# method, API, MCP). The model decides when to call it based on descriptions.</p>
+      <p class="csharp">C#: method + <code>[Description]</code>, register via <code>tools: [AIFunctionFactory.Create(...)]</code></p>
+    </article>
+    <article class="term">
+      <h2>AIFunctionFactory</h2>
+      <p>Helper that turns a C# method into an <code>AIFunction</code> the agent can call as a tool.</p>
+      <p class="csharp">Namespace: <code>Microsoft.Extensions.AI</code></p>
+    </article>
+    <article class="term">
+      <h2>Description attribute</h2>
+      <p>Metadata for the model: what the tool does and what each parameter means. Not a compiler requirement for ordinary C#.</p>
+      <p class="csharp"><code>System.ComponentModel.DescriptionAttribute</code></p>
+    </article>
+    <article class="term">
+      <h2>Session / multi-turn</h2>
+      <p>Conversation state across multiple user messages. Pass the same <code>AgentSession</code> to each <code>RunAsync</code> so history is preserved. A new session is a clean thread.</p>
+      <p class="csharp">C#: <code>await agent.CreateSessionAsync()</code> then <code>RunAsync(msg, session)</code></p>
+    </article>
+    <article class="term">
+      <h2>AIContextProvider (memory)</h2>
+      <p>Hook that provides extra context before a run and stores insights after a run. Used for structured memory (e.g. user name/age), not just raw chat history.</p>
+      <p class="csharp">C#: subclass <code>AIContextProvider</code>; attach via <code>ChatClientAgentOptions.AIContextProviders</code></p>
+    </article>
+    <article class="term">
+      <h2>Session serialize / deserialize</h2>
+      <p>Persist an <code>AgentSession</code> (and provider state) to JSON and restore later — portable conversation + memory.</p>
+      <p class="csharp"><code>SerializeSessionAsync</code> / <code>DeserializeSessionAsync</code></p>
+    </article>
+    <article class="term">
+      <h2>Tool approval (HITL)</h2>
+      <p>Gate tool execution until a human approves or rejects. Wrap tools in <code>ApprovalRequiredAIFunction</code>; handle <code>ToolApprovalRequestContent</code> and continue on the same session.</p>
+      <p class="csharp">Docs may say <code>FunctionApproval*</code>; SDK 10.x uses <code>ToolApproval*</code></p>
+    </article>
+    <article class="term">
+      <h2>Hosting model</h2>
+      <p>Who runs the agent process: self-host (your ASP.NET Core app), Foundry Hosted Agents (Microsoft-managed), or the Durable Extension (Azure Functions / durable workers). Independent of the protocol clients use.</p>
+    </article>
+    <article class="term">
+      <h2>Protocol (hosting)</h2>
+      <p>The wire format clients use to talk to a hosted agent. Common choices: OpenAI Responses (recommended), Chat Completions, A2A (agent-to-agent), AG-UI (web frontends).</p>
+      <p class="csharp">C#: <code>MapOpenAIResponses</code>, <code>MapOpenAIChatCompletions</code>, A2A / AG-UI packages</p>
+    </article>
+    <article class="term">
+      <h2>AddAIAgent</h2>
+      <p>Registers a named <code>AIAgent</code> with the .NET generic host / DI. Hosting protocol packages then resolve that agent and adapt HTTP (or other) requests onto <code>RunAsync</code>.</p>
+      <p class="csharp">Package: <code>Microsoft.Agents.AI.Hosting</code></p>
+    </article>
+    <article class="term">
+      <h2>AgentSessionStore</h2>
+      <p>Optional persistence for hosted sessions keyed by an opaque continuation id. In-memory is process-local (dev). Production: your durable implementation, plus isolation so continuation ids are not treated as credentials.</p>
+      <p class="csharp">C#: <code>WithInMemorySessionStore</code> / <code>WithSessionStore</code></p>
+    </article>
+  </main>
+  <footer>
+    Definitions grounded in Microsoft Learn Agent Framework docs. Expand as lessons progress.
+  </footer>
+</body>
+</html>

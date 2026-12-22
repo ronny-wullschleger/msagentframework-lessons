@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0011 — Observability with OpenTelemetry (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0011</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~25–35 min</span>
+      <span class="chip">Skill: OpenTelemetry on agents</span>
+    </div>
+
+    <h1>Observability with OpenTelemetry</h1>
+    <p class="lede">
+      After middleware (0009) and harness (0010): wire MAF to OpenTelemetry so you can
+      <strong>prove</strong> agent runs with live traces — console first, Aspire/OTLP optional.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> stack evaluation needs evidence, not slides.
+      If the team adopts MAF for a pilot, you must answer “how do we debug multi-step agent runs?”
+      This lesson is the C# proof: GenAI spans for agent invoke, model calls, and tools.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/agents/observability" target="_blank" rel="noopener">Agent Framework Observability</a>
+        · Sample:
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/02-agents/AgentOpenTelemetry" target="_blank" rel="noopener">AgentOpenTelemetry</a>
+        · Semconv:
+        <a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/" target="_blank" rel="noopener">OpenTelemetry GenAI conventions</a>
+        · Aspire UI:
+        <a href="https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/dashboard/overview" target="_blank" rel="noopener">Aspire Dashboard</a>
+      </p>
+
+      <h3>What MAF emits</h3>
+      <p>
+        MAF / MEAI integrate with OpenTelemetry and emit traces (and related metrics/logs)
+        aligned with <strong>GenAI semantic conventions</strong>. Typical span tree for a tool-using turn:
+      </p>
+      <table>
+        <thead><tr><th>Span (concept)</th><th>When</th><th>Look for</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>invoke_agent …</code></td>
+            <td>Whole agent run</td>
+            <td>Agent name/id, duration, token usage attrs</td>
+          </tr>
+          <tr>
+            <td><code>chat …</code></td>
+            <td>Each model call</td>
+            <td>Model, latency; prompts if sensitive data on</td>
+          </tr>
+          <tr>
+            <td><code>execute_tool …</code></td>
+            <td>Each function tool</td>
+            <td>Tool name; args/result if sensitive data on</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Two instrumentation layers (C#)</h3>
+      <table>
+        <thead><tr><th>Layer</th><th>API</th><th>Captures</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>IChatClient</strong></td>
+            <td><code>chatClient.AsBuilder().UseOpenTelemetry(...)</code></td>
+            <td>LLM request/response spans</td>
+          </tr>
+          <tr>
+            <td><strong>AIAgent</strong></td>
+            <td><code>agent.AsBuilder().UseOpenTelemetry(...)</code></td>
+            <td>Agent invoke + tool orchestration spans</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        Enabling <strong>both</strong> can duplicate sensitive attributes (prompt/response on client and agent).
+        For production, pick one layer or turn sensitive data off. Match
+        <code>sourceName</code> with <code>TracerProviderBuilder.AddSource(...)</code>
+        or you will see empty traces.
+      </div>
+
+      <h3>Providers you configure</h3>
+      <pre>// Source name must match UseOpenTelemetry(sourceName: ...)
+const string SourceName = "Lesson0011.Observability";
+
+using var tracerProvider = Sdk.CreateTracerProviderBuilder()
+    .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("maf-lesson-0011"))
+    .AddSource(SourceName)
+    .AddHttpClientInstrumentation()
+    .AddConsoleExporter()                          // live proof in terminal
+    // .AddOtlpExporter(o =&gt; o.Endpoint = ...)     // Aspire / collector
+    .Build();
+
+// Chat client + agent
+client.AsBuilder()
+    .UseFunctionInvocation()
+    .UseOpenTelemetry(sourceName: SourceName, configure: c =&gt; c.EnableSensitiveData = true)
+    .Build();
+
+agent.AsBuilder()
+    .UseOpenTelemetry(sourceName: SourceName, configure: c =&gt; c.EnableSensitiveData = true)
+    .Build();</pre>
+
+      <h3>Backends for this lesson</h3>
+      <table>
+        <thead><tr><th>Backend</th><th>How</th><th>When</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Console exporter</strong></td>
+            <td>Always on in <code>src/0011-observability</code></td>
+            <td>Prove spans without any dashboard</td>
+          </tr>
+          <tr>
+            <td><strong>OTLP</strong></td>
+            <td><code>OTEL_EXPORTER_OTLP_ENDPOINT</code> (default <code>http://localhost:4317</code>)</td>
+            <td>Aspire Dashboard / Jaeger / collector</td>
+          </tr>
+          <tr>
+            <td><strong>Azure Monitor</strong></td>
+            <td><code>Azure.Monitor.OpenTelemetry.Exporter</code> + connection string</td>
+            <td>Production / App Insights (stretch)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <code>EnableSensitiveData = true</code> puts prompts, completions, and tool payloads on spans.
+        Use only in local/dev. Production: leave it off and rely on non-sensitive GenAI attributes
+        (operation name, model, token counts, durations).
+      </div>
+
+      <h3>Aspire Dashboard (optional live UI)</h3>
+      <pre>docker run --rm -it -d ^
+  -p 18888:18888 -p 4317:18889 ^
+  --name aspire-dashboard ^
+  mcr.microsoft.com/dotnet/aspire-dashboard:latest
+
+# UI: http://localhost:18888
+# App already targets OTLP http://localhost:4317 via launchSettings</pre>
+
+      <p>Code: <code>src/0011-observability/Program.cs</code></p>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. MAF observability is built primarily on…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Only Azure Application Insights proprietary APIs</button>
+        <button type="button" class="quiz-option" data-correct="1">OpenTelemetry (traces/metrics/logs) with GenAI semantic conventions</button>
+        <button type="button" class="quiz-option" data-correct="0">Console.WriteLine only — no standard export</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. You call <code>UseOpenTelemetry(sourceName: "MyApp")</code> but traces never appear. Most likely?</h3>
+        <button type="button" class="quiz-option" data-correct="1">TracerProvider never <code>AddSource("MyApp")</code> (or providers disposed before flush)</button>
+        <button type="button" class="quiz-option" data-correct="0">You must use Python <code>configure_otel_providers</code></button>
+        <button type="button" class="quiz-option" data-correct="0">OpenTelemetry only works with Ollama</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. <code>EnableSensitiveData = true</code> should be…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Always on in production for better support tickets</button>
+        <button type="button" class="quiz-option" data-correct="1">Dev/demo only — it can log prompts, responses, and tool payloads</button>
+        <button type="button" class="quiz-option" data-correct="0">Required for any span to be created</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. Instrumenting both chat client and agent…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Is invalid; the build fails</button>
+        <button type="button" class="quiz-option" data-correct="1">Works, but can duplicate sensitive content on nested spans — often pick one layer in prod</button>
+        <button type="button" class="quiz-option" data-correct="0">Disables tool spans forever</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <pre>dotnet run --project D:\learn\msagentframework\src\0011-observability</pre>
+      <ol>
+        <li>Run the project. Confirm agent answers Zurich then Bern weather.</li>
+        <li><strong>Prove live telemetry:</strong> in the console dump, find OpenTelemetry <code>Activity</code> output (or span-like lines) for the agent run — note the printed <code>Parent TraceId</code>.</li>
+        <li>Confirm a tool path exists (GetWeather / function / execute_tool naming may vary slightly by package version).</li>
+        <li>Confirm HTTP client instrumentation shows outbound calls to Azure/Foundry.</li>
+        <li><strong>(Stretch UI)</strong> Start Aspire Dashboard (docker command above), re-run, open
+          <a href="http://localhost:18888" target="_blank" rel="noopener">http://localhost:18888</a> → Traces.
+          Filter service <code>maf-lesson-0011</code>.</li>
+        <li><strong>(Stretch)</strong> Set <code>EnableSensitiveData = false</code> and re-run — spans remain; prompt bodies should disappear.</li>
+        <li><strong>(Stretch)</strong> Set env <code>OTEL_DISABLE_OTLP=1</code> for pure console export if nothing listens on 4317.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can explain GenAI span types: agent invoke, chat, tool</li>
+        <li>You registered TracerProvider + matching <code>sourceName</code></li>
+        <li>You saw <strong>live</strong> telemetry (console and/or Aspire) for a real agent+tool run</li>
+        <li>You know why sensitive data is a dev-only switch for pilot risk assessment</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">
+        Next: hosting / App Insights export for the pilot environment, or team evaluation write-up.
+      </p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>
+        Reply with quiz score, whether console showed Activity/span output, the Parent TraceId,
+        and (optional) whether Aspire Traces showed <code>maf-lesson-0011</code>.
+      </p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — MAF targets OpenTelemetry GenAI conventions; backends are pluggable.", no: "It is OpenTelemetry-based, not App Insights-only or Console-only." },
+      2: { ok: "Correct — AddSource must match sourceName; flush/dispose timing also matters.", no: "Providers must listen to the same source name you instrument with." },
+      3: { ok: "Right — sensitive data includes prompts/tool payloads; keep it local.", no: "Spans work without sensitive data; production should leave it off." },
+      4: { ok: "Exactly — both layers work; duplication is the trade-off called out in the docs.", no: "It is allowed; watch for duplicated sensitive attributes." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

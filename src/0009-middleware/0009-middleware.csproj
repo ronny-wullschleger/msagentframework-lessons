@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lesson0009</RootNamespace>
+    <AssemblyName>0009-middleware</AssemblyName>
+  </PropertyGroup>
+</Project>

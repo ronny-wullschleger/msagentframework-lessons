@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0003 — Tool approval / HITL (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0003</span>
+      <span class="chip">C# only</span>
+      <span class="chip">~15–20 min</span>
+      <span class="chip">Skill: tool approval (HITL)</span>
+    </div>
+
+    <h1>Tool approval (human-in-the-loop)</h1>
+    <p class="lede">
+      Gate tool execution until a human approves or rejects.
+      Critical for team evaluation of agents that can cause side effects.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> chat + auto tools is not enough for ERP / payments / email.
+      Approval is how you prove MAF can support safe copilots.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        Official:
+        <a href="https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval?pivots=programming-language-csharp" target="_blank" rel="noopener">Tool approval</a>.
+      </p>
+
+      <h3>Loop</h3>
+      <ol>
+        <li>Wrap tool: <code>new ApprovalRequiredAIFunction(AIFunctionFactory.Create(...))</code></li>
+        <li>Create <code>AgentSession</code> (required — multi-step)</li>
+        <li><code>RunAsync(userMsg, session)</code> → may return approval request(s)</li>
+        <li>Inspect <code>ToolApprovalRequestContent</code> (name + args)</li>
+        <li>Human decides → <code>request.CreateResponse(true|false)</code></li>
+        <li><code>RunAsync(approvalMessage, session)</code> on the <strong>same</strong> session</li>
+        <li>Repeat until no more approval requests → final <code>response.Text</code></li>
+      </ol>
+
+      <div class="callout warn">
+        <strong>Docs vs SDK naming:</strong> Learn may say <code>FunctionApprovalRequestContent</code>.
+        On Microsoft.Extensions.AI 10.x the types are
+        <code>ToolApprovalRequestContent</code> / <code>ToolApprovalResponseContent</code>,
+        with <code>.ToolCall</code> (often a <code>FunctionCallContent</code>).
+      </div>
+
+      <h3>Code project</h3>
+      <p>
+        Frozen sample (does not get overwritten by later lessons):
+        <code>src/0003-tool-approval/Program.cs</code>
+      </p>
+      <pre>cd D:\learn\msagentframework\src\0003-tool-approval
+dotnet run
+# At prompt: y = approve, n = reject</pre>
+    </section>
+
+    <section>
+      <h2>2. Quiz</h2>
+
+      <div class="q" data-q="1">
+        <h3>Q1. How do you mark a tool as needing approval?</h3>
+        <button type="button" class="quiz-option" data-correct="0">Put “please ask me” only in instructions</button>
+        <button type="button" class="quiz-option" data-correct="1">Wrap with <code>ApprovalRequiredAIFunction</code></button>
+        <button type="button" class="quiz-option" data-correct="0">Use a different Azure endpoint</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="2">
+        <h3>Q2. Why is a session required?</h3>
+        <button type="button" class="quiz-option" data-correct="1">Approval is multi-turn: pause → human → continue the same thread</button>
+        <button type="button" class="quiz-option" data-correct="0">Azure forbids tools without sessions</button>
+        <button type="button" class="quiz-option" data-correct="0">Sessions enable Managed Identity</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="3">
+        <h3>Q3. After approval requests, you should…</h3>
+        <button type="button" class="quiz-option" data-correct="0">Start a new session and re-ask the original question only</button>
+        <button type="button" class="quiz-option" data-correct="1">Send <code>CreateResponse(true/false)</code> on the same session</button>
+        <button type="button" class="quiz-option" data-correct="0">Call the C# method yourself and ignore the agent</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <div class="q" data-q="4">
+        <h3>Q4. Type name in current SDK for the pause content?</h3>
+        <button type="button" class="quiz-option" data-correct="0"><code>WeatherApprovalDto</code></button>
+        <button type="button" class="quiz-option" data-correct="1"><code>ToolApprovalRequestContent</code> (docs may still say FunctionApproval*)</button>
+        <button type="button" class="quiz-option" data-correct="0"><code>TextContent</code> only</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>3. Practice</h2>
+      <ol>
+        <li>Run <code>src/0003-tool-approval</code></li>
+        <li>Approve once with <code>y</code> — expect weather tool result</li>
+        <li>Run again and reject with <code>n</code> — expect no tool result / different answer</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Done means</h2>
+      <ul>
+        <li>You can explain HITL vs auto tools</li>
+        <li>You know session + CreateResponse loop</li>
+        <li>You know docs vs SDK type names</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">
+        Related code: <code>src/0002-add-tools</code> (auto tools). Next: multi-turn <code>src/0004-multi-turn</code>.
+      </p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>Reply with quiz score and approve/reject run notes.</p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes — ApprovalRequiredAIFunction marks the tool for HITL.", no: "Wrap the AIFunction with ApprovalRequiredAIFunction." },
+      2: { ok: "Correct — approval continues the same conversation thread.", no: "HITL needs session state across two (or more) runs." },
+      3: { ok: "Right — CreateResponse + same session.", no: "Do not start a new session for the approval reply." },
+      4: { ok: "Yes — ToolApprovalRequestContent in current packages.", no: "SDK 10.x renamed FunctionApproval* → ToolApproval*." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

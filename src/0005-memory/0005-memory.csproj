@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lesson0005</RootNamespace>
+    <AssemblyName>0005-memory</AssemblyName>
+    <!-- Official memory sample uses preview OpenAI Responses client APIs -->
+    <NoWarn>$(NoWarn);OPENAI001</NoWarn>
+  </PropertyGroup>
+</Project>
+

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lesson0002</RootNamespace>
+    <AssemblyName>0002-add-tools</AssemblyName>
+  </PropertyGroup>
+</Project>
