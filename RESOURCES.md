@@ -125,6 +125,17 @@ Primary track: **C#** via the official get-started tutorial path on Microsoft Le
 - [NuGet: Microsoft.Agents.AI.Hosting.OpenAI](https://www.nuget.org/packages/Microsoft.Agents.AI.Hosting.OpenAI)
   Responses / Chat Completions HTTP mapping. Use for: Lesson 0012 protocol package (prerelease).
 
+## AG-UI (agent to user interface)
+
+- [Docs: AG-UI integration](https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/?pivots=programming-language-csharp)
+  Protocol overview and `MapAGUIServer`. Use for: agents behind a web or mobile UI.
+- [Docs: Frontend tools](https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/frontend-tools?pivots=programming-language-csharp)
+  Tools that run in the client, plus the untrusted-input warning. Use for: Lesson 0013.
+- [AG-UI protocol: Tools](https://docs.ag-ui.com/concepts/tools)
+  Tool-call events and `tool` messages. Use for: what goes over the wire.
+- [Samples: .NET AG-UI Step01–05](https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/02-agents/AGUI)
+  Backend tools, frontend tools, approval, shared state. Use for: follow-ons. Its README says frontend tools execute on the server; the docs and our run show the client.
+
 ## Security (prompt injection & related)
 
 MAF does **not** auto-block prompt injection. Safety is **shared responsibility** (framework hooks + app policy).

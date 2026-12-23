@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Lesson0013.Server</RootNamespace>
+    <AssemblyName>0013-server</AssemblyName>
+    <!-- Responses AsIChatClient is experimental in this package line -->
+    <NoWarn>$(NoWarn);OPENAI001;MAAI001;AAIP002</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Microsoft.Agents.AI.Foundry" Version="1.29.0-preview.261207.1" />
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.29.0-preview.261207.1" />
+    <!-- Transitive 11.0.0 has known high-severity advisories (NU1903) -->
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
+  </ItemGroup>
+</Project>

@@ -1,7 +1,8 @@
 // Lesson 0001 — Create and run your first agent
 // Official: https://learn.microsoft.com/en-us/agent-framework/get-started/your-first-agent?pivots=programming-language-csharp
-// Includes stretch: RunStreamingAsync
+// Includes stretch: RunAsync vs RunStreamingAsync, timed side by side
 
+using System.Diagnostics;
 using Azure.AI.Projects;
 using Azure.Identity;
 using Microsoft.Agents.AI;
@@ -23,15 +24,39 @@ AIAgent agent = new AIProjectClient(new Uri(endpoint), credential)
         instructions: "You are a friendly assistant. Keep your answers brief.",
         name: "HelloAgent");
 
-// Non-streaming: one full response when the model is done
+// Same agent, same prompt, two APIs. Watch when the first text appears.
+const string prompt = "Tell me the history of Paris in about 200 words.";
+
+// Warm-up: sign-in and connection setup happen here, so they don't skew the first timing.
+await agent.RunAsync("Say hi.");
+
+// Non-streaming: nothing is shown until the whole answer is done
 Console.WriteLine("--- RunAsync (whole answer at once) ---");
-Console.WriteLine(await agent.RunAsync("What is the largest city in France?"));
+var stopwatch = Stopwatch.StartNew();
+var response = await agent.RunAsync(prompt);
+var directTotal = stopwatch.Elapsed;
+Console.WriteLine(response);
 Console.WriteLine();
 
-// Streaming: tokens as they arrive (same agent, different API)
-Console.WriteLine("--- RunStreamingAsync (tokens as they arrive) ---");
-await foreach (var update in agent.RunStreamingAsync("Tell me a one-sentence fun fact about Paris."))
+// Streaming: text is shown as it arrives
+Console.WriteLine("--- RunStreamingAsync (text as it arrives) ---");
+TimeSpan? firstText = null;
+var chunks = 0;
+stopwatch.Restart();
+await foreach (var update in agent.RunStreamingAsync(prompt))
 {
-    Console.Write(update);
+    // Some updates carry only metadata, no text
+    if (string.IsNullOrEmpty(update.Text)) continue;
+
+    firstText ??= stopwatch.Elapsed;
+    chunks++;
+    Console.Write(update.Text);
 }
+var streamingTotal = stopwatch.Elapsed;
 Console.WriteLine();
+Console.WriteLine();
+
+Console.WriteLine("--- Comparison ---");
+Console.WriteLine($"{"",-20}{"First text",12}{"Complete",12}{"Chunks",8}");
+Console.WriteLine($"{"RunAsync",-20}{directTotal.TotalSeconds,11:F2}s{directTotal.TotalSeconds,11:F2}s{1,8}");
+Console.WriteLine($"{"RunStreamingAsync",-20}{firstText?.TotalSeconds,11:F2}s{streamingTotal.TotalSeconds,11:F2}s{chunks,8}");

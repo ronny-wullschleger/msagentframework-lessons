@@ -35,6 +35,7 @@
 | 0010 | Agent Harness | `lessons/0010-harness.html` | `src/0010-harness` |
 | 0011 | Observability (OpenTelemetry) | `lessons/0011-observability.html` | `src/0011-observability` |
 | 0012 | Host your agent (ASP.NET + Responses) | `lessons/0012-host-your-agent.html` | `src/0012-hosting` |
+| 0013 | Frontend tools over AG-UI | `lessons/0013-frontend-tools.html` | `src/0013-frontend-tools` (Server + Client) |
 
 ## Progress
 - 0001 COMPLETE (quiz 4/4 + Paris + streaming)
@@ -49,7 +50,8 @@
 - **0010 practiced** — harness + web search via Responses client (`GetProjectResponsesClient`); Chat Completions + HostedWebSearchTool → 400 `web_search_options`. Quiz optional.
 - **0011 verified (2026-07-29)** — live console OTel: `invoke_agent` / `chat` / `execute_tool` + token metrics (TraceId shared). Quiz optional.
 - **0012 ready** — local ASP.NET Core host + OpenAI Responses (`src/0012-hosting`). Not yet practiced.
-- Next after 0012: team evaluation write-up, or Foundry Hosted Agents / App Insights.
+- **0013 ready** (2026-12-23) — AG-UI frontend tools; sample verified by teacher (POSTs per question: 1 / 2 / 1). Uses MAF 1.29, isolated from the 1.13 pin. Not yet practiced.
+- Next after 0013: AG-UI Step04 human-in-the-loop, team evaluation write-up, or Foundry Hosted Agents / App Insights.
 - Say **continue** to pick up.
 
 ## Learning records

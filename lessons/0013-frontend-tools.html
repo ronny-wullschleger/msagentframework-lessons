@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lesson 0013 — Frontend tools over AG-UI (C#)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea; --ink: #1c1917; --muted: #57534e; --card: #fffcf7;
+      --accent: #0f6cbd; --accent-dark: #0a4d8c; --good: #0d7a4f; --good-bg: #e6f6ee;
+      --bad: #b42318; --bad-bg: #fef3f2; --border: #e7e0d5;
+      --code-bg: #1e1e1e; --code-fg: #e5e5e5; --chip: #e8f2fb;
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); line-height: 1.6;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, #dbeafe 0%, transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, #fde68a33 0%, transparent 45%),
+        var(--bg);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .chip {
+      display: inline-block; background: var(--chip); color: var(--accent-dark);
+      font-size: 0.78rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px;
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: -0.03em; margin: 0 0 0.5rem; }
+    .lede { color: var(--muted); margin: 0 0 1.5rem; font-size: 1.05rem; }
+    section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 1.25rem 1.35rem; margin: 1rem 0; box-shadow: var(--shadow);
+    }
+    section h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    section h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.25rem; }
+    li { margin: 0.3rem 0; }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.88em; background: #f0ebe3; padding: 0.1em 0.35em; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); color: var(--code-fg); border-radius: 12px;
+      padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.45;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace; margin: 0.75rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: #f0f7fc;
+      padding: 0.75rem 1rem; border-radius: 0 10px 10px 0; margin: 0.85rem 0; font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: #d97706; background: #fff8eb; }
+    .callout.mission { border-left-color: #7c3aed; background: #f5f0ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.6rem 0; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; font: inherit;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--accent); background: #f8fbff; }
+    .quiz-option.correct { border-color: var(--good); background: var(--good-bg); }
+    .quiz-option.wrong { border-color: var(--bad); background: var(--bad-bg); }
+    .feedback { margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.92rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--good-bg); color: #065f3c; }
+    .feedback.no { background: var(--bad-bg); color: #7a1c14; }
+    .progress { margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted); }
+    .progress strong { color: var(--good); }
+    footer.teacher {
+      margin-top: 1.5rem; padding: 1rem 1.15rem; border: 1px dashed var(--accent);
+      border-radius: 12px; background: #f8fbff;
+    }
+    footer.teacher h2 { margin: 0 0 0.4rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="chip">Lesson 0013</span>
+      <span class="chip">C# only</span>
+      <span class="chip">Skill: let a remote agent use a tool in the client</span>
+    </div>
+
+    <h1>Frontend tools over AG-UI</h1>
+    <p class="lede">
+      In Lesson 0002 the agent and its tool lived in one process. Here the agent runs on a server,
+      but one of its tools runs in the <strong>client</strong>, where the user is.
+    </p>
+
+    <section class="callout mission" style="box-shadow:none">
+      <strong>Tied to your mission:</strong> if your pilot has a web or mobile UI, the agent will need things only
+      the client has: location, the open page, the current selection. This lesson shows how MAF
+      reaches them, and what that costs you in trust.
+    </section>
+
+    <section>
+      <h2>1. Knowledge</h2>
+      <p>
+        AG-UI is a protocol for connecting agents to user interfaces. In C# the path is
+        <code>AG-UI client → HTTP POST / SSE → MapAGUIServer → AIAgent</code>
+        (<a href="https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/?pivots=programming-language-csharp" target="_blank" rel="noopener">AG-UI overview</a>).
+      </p>
+
+      <h3>Two kinds of tool, one agent</h3>
+      <table>
+        <thead><tr><th></th><th>Backend tool</th><th>Frontend tool</th></tr></thead>
+        <tbody>
+          <tr><td>In this lesson</td><td><code>get_weather</code></td><td><code>get_user_location</code></td></tr>
+          <tr><td>Declared in</td><td>Server code</td><td>Client code, sent with every request</td></tr>
+          <tr><td>Runs in</td><td>Server process</td><td>Client process</td></tr>
+          <tr><td>Good for</td><td>Databases, internal APIs, secrets</td><td>Device data, UI actions, local state</td></tr>
+        </tbody>
+      </table>
+
+      <h3>What happens when you ask “Where am I?”</h3>
+      <ol>
+        <li>The client POSTs your message <em>plus the tool’s name, description and schema</em>.</li>
+        <li>The model asks for <code>get_user_location</code>. The server has no code for it, so it streams the call back and that request ends.</li>
+        <li><code>AGUIChatClient</code> runs your C# method locally.</li>
+        <li>The client POSTs again, now with a <code>tool</code> message holding the result.</li>
+        <li>The model answers using that result.</li>
+      </ol>
+      <p>
+        The server receives the tool’s schema but never its implementation
+        (<a href="https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/frontend-tools?pivots=programming-language-csharp" target="_blank" rel="noopener">Frontend tools docs</a>).
+        So <strong>one frontend tool round trip means two HTTP requests</strong>.
+      </p>
+
+      <h3>The code</h3>
+      <pre>// CLIENT: declare the tool and pass it as usual
+AIAgent agent = new AGUIChatClient(new(httpClient, serverUrl))
+    .AsAIAgent(tools: [AIFunctionFactory.Create(GetUserLocation, name: "get_user_location")]);
+
+// SERVER: nothing about get_user_location anywhere
+builder.Services.AddAGUIServer();
+app.MapAGUIServer("/", agent);</pre>
+      <p>The client has no Azure credentials and no model access. It only talks to your server.</p>
+
+      <div class="callout warn">
+        <strong>Trust boundary.</strong> The docs say tool declarations and results from an untrusted client are
+        <em>untrusted input</em>, and to validate results before using them for privileged operations
+        (<a href="https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/frontend-tools?pivots=programming-language-csharp" target="_blank" rel="noopener">source</a>). A modified client can claim any location, or declare any tool.
+        This sample also has no authentication; see the
+        <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/02-agents/AGUI#security-considerations" target="_blank" rel="noopener">samples’ security notes</a> before exposing an endpoint.
+      </div>
+
+      <div class="callout">
+        <strong>Reading the official sample?</strong> Its README describes frontend tools as “defined on client,
+        executed on server”. The docs and the run below show the opposite: they execute on the <em>client</em>.
+      </div>
+
+      <p>
+        Based on <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/02-agents/AGUI/Step03_FrontendTools" target="_blank" rel="noopener">Step03_FrontendTools</a>. This version adds the backend tool and a
+        request log on the server so you can compare. Code: <code>src/0013-frontend-tools</code>
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Practice</h2>
+      <p>Use two terminals, starting in <code>D:\learn\msagentframework</code>.</p>
+      <pre># Terminal 1
+dotnet run --project src/0013-frontend-tools/Server
+
+# Terminal 2
+dotnet run --project src/0013-frontend-tools/Client</pre>
+
+      <h3>Predict first</h3>
+      <p>For each question, how many <code>POST received</code> lines will the server print? Decide, then ask them in this order.</p>
+      <ol>
+        <li>What is 2 + 2?</li>
+        <li>Where am I right now?</li>
+        <li>What is the weather where I am?</li>
+      </ol>
+      <details>
+        <summary>Show what happened in the verified run</summary>
+        <table>
+          <thead><tr><th>Question</th><th>POSTs</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>2 + 2</td><td>1</td><td>No tool needed</td></tr>
+            <tr><td>Where am I</td><td>2</td><td>The frontend tool result comes back in a second request</td></tr>
+            <tr><td>Weather where I am</td><td>1</td><td>Location was already in the conversation; <code>get_weather</code> ran inside the server</td></tr>
+          </tbody>
+        </table>
+        <p>Start a new client and ask only the third question. It should now need the location first. Model choices can vary between runs.</p>
+      </details>
+
+      <h3>Prove where it runs</h3>
+      <ol>
+        <li>Compare the <code>pid</code> on the <code>[CLIENT …]</code> and <code>[SERVER …]</code> lines.</li>
+        <li>Leave the server running. In <code>Client/Program.cs</code>, change Amsterdam to Zurich and restart only the client.</li>
+        <li>Ask “Where am I right now?” The answer changes, although the server was never touched. That is both the feature and the trust problem.</li>
+      </ol>
+      <p><strong>Stretch:</strong> add a second frontend tool, <code>set_console_color(color)</code>, so the agent can change the client’s UI.</p>
+    </section>
+
+    <section>
+      <h2>3. Quiz</h2>
+      <div class="q" data-q="1">
+        <h3>Q1. The model calls <code>get_user_location</code>. Which process runs the C# method?</h3>
+        <button type="button" class="quiz-option" data-correct="0">The AG-UI server</button>
+        <button type="button" class="quiz-option" data-correct="1">The AG-UI client</button>
+        <button type="button" class="quiz-option" data-correct="0">The model host in Azure</button>
+        <div class="feedback" data-fb></div>
+      </div>
+      <div class="q" data-q="2">
+        <h3>Q2. What does the server learn about a frontend tool up front?</h3>
+        <button type="button" class="quiz-option" data-correct="1">Its name, description and parameter schema</button>
+        <button type="button" class="quiz-option" data-correct="0">Its compiled method body and schema</button>
+        <button type="button" class="quiz-option" data-correct="0">Nothing until the tool returns a result</button>
+        <div class="feedback" data-fb></div>
+      </div>
+      <div class="q" data-q="3">
+        <h3>Q3. How does the tool result get back to the model?</h3>
+        <button type="button" class="quiz-option" data-correct="0">Over the original response stream, still open</button>
+        <button type="button" class="quiz-option" data-correct="0">Through a direct call from client to model</button>
+        <button type="button" class="quiz-option" data-correct="1">In a new POST containing a <code>tool</code> message</button>
+        <div class="feedback" data-fb></div>
+      </div>
+      <div class="q" data-q="4">
+        <h3>Q4. A refund tool needs the customer’s ID. Where should that ID come from?</h3>
+        <button type="button" class="quiz-option" data-correct="0">A frontend tool that returns the customer ID</button>
+        <button type="button" class="quiz-option" data-correct="1">The authenticated identity, checked on the server</button>
+        <button type="button" class="quiz-option" data-correct="0">The chat text, extracted by the model</button>
+        <div class="feedback" data-fb></div>
+      </div>
+
+      <p class="progress">Quiz score: <strong id="score">0</strong> / 4 correct</p>
+    </section>
+
+    <section>
+      <h2>4. Evaluation notes</h2>
+      <ul>
+        <li><strong>Little code:</strong> a frontend tool uses the same <code>AIFunctionFactory</code> as Lesson 0002.</li>
+        <li><strong>Version churn:</strong> this lesson needs the 1.29 packages, while Lessons 0001–0012 use 1.13. It therefore has its own <code>Directory.Build.props</code>.</li>
+        <li><strong>Still prerelease:</strong> the server hosting package is a preview, and one API used here needs an “experimental” warning suppressed.</li>
+        <li><strong>Growing requests:</strong> this client resends the message history on every request.</li>
+      </ul>
+      <p style="color:var(--muted);font-size:0.95rem">
+        Next: <a href="https://github.com/microsoft/agent-framework/tree/main/dotnet/samples/02-agents/AGUI/Step04_HumanInLoop" target="_blank" rel="noopener">Step04_HumanInLoop</a>, which brings the approval idea from Lesson 0003 to AG-UI.
+      </p>
+    </section>
+
+    <footer class="teacher">
+      <h2>Ask your teacher</h2>
+      <p>
+        Reply with your three predictions, what the server printed, and your quiz score.
+        Ask about anything that’s unclear, or paste any errors.
+      </p>
+    </footer>
+  </div>
+  <script>
+    const explanations = {
+      1: { ok: "Yes. AGUIChatClient runs it locally; the pid in the output proves it.", no: "It runs in the client. The server only has the schema, and the model never runs code." },
+      2: { ok: "Right. That is enough for the model to request the call.", no: "The client sends name, description and schema with the request, never the implementation." },
+      3: { ok: "Correct. That is why the server logs two POSTs.", no: "The first request ends with the tool call. The result arrives in a second POST." },
+      4: { ok: "Exactly. Client results are untrusted input, so privileged decisions need server-verified identity.", no: "A user can tamper with both client tool results and chat text. Use the authenticated identity." }
+    };
+    let correctCount = 0;
+    const answered = new Set();
+    document.querySelectorAll(".q").forEach((block) => {
+      const qid = block.getAttribute("data-q");
+      const fb = block.querySelector("[data-fb]");
+      block.querySelectorAll(".quiz-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (answered.has(qid)) return;
+          answered.add(qid);
+          const isCorrect = btn.getAttribute("data-correct") === "1";
+          block.querySelectorAll(".quiz-option").forEach((b) => {
+            b.disabled = true;
+            if (b.getAttribute("data-correct") === "1") b.classList.add("correct");
+          });
+          if (!isCorrect) btn.classList.add("wrong");
+          if (isCorrect) {
+            correctCount += 1;
+            document.getElementById("score").textContent = String(correctCount);
+            fb.textContent = explanations[qid].ok;
+            fb.className = "feedback show ok";
+          } else {
+            fb.textContent = explanations[qid].no;
+            fb.className = "feedback show no";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

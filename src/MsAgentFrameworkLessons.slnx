@@ -11,4 +11,6 @@
   <Project Path="0010-harness/0010-harness.csproj" />
   <Project Path="0011-observability/0011-observability.csproj" />
   <Project Path="0012-hosting/0012-hosting.csproj" />
+  <Project Path="0013-frontend-tools/Server/Server.csproj" />
+  <Project Path="0013-frontend-tools/Client/Client.csproj" />
 </Solution>

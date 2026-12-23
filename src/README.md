@@ -16,9 +16,10 @@ Each lesson has its **own** project and `Program.cs` so you can revisit code wit
 | 0010 Harness | `0010-harness` | `dotnet run --project src/0010-harness` |
 | 0011 Observability (OTel) | `0011-observability` | `dotnet run --project src/0011-observability` |
 | 0012 Host your agent (HTTP) | `0012-hosting` | `dotnet run --project src/0012-hosting` |
+| 0013 Frontend tools (AG-UI) | `0013-frontend-tools` | `dotnet run --project src/0013-frontend-tools/Server`, then in a second terminal `dotnet run --project src/0013-frontend-tools/Client` |
 
 Solution: `src/MsAgentFrameworkLessons.slnx`
 
 Env vars are set in each project's `Properties/launchSettings.json` (used by `dotnet run`).
 
-Shared packages: `src/Directory.Build.props`
+Shared packages: `src/Directory.Build.props` (0013 has its own, on a newer package line)
